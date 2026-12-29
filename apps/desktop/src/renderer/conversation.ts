@@ -31,6 +31,8 @@ export interface Line {
 
 export interface Image {
   source: 'screen';
+  /** The app has drawn circles on it where the person clicked */
+  clicks?: true;
   data: string;
   mime_type: string;
 }

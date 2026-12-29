@@ -1913,6 +1913,8 @@ def test_mac_tools():
         ctx.mac_recent_summary = ctx.mac_recent_facts = ctx.mac_search_context = "secret"
         ctx.talked_about_screen = True
         ctx.watch_session.recent_reactions.append("secret")
+        ctx.watch_session.enabled = True
+        ctx.watch_session.add_chunk("secret words of a video", app="Safari")
 
         assert await ctx.apply_session_profile(False) is True
         assert "You are Ада, a calm friend of Пётр.\n" in agent._system and "bold friend" not in agent._system
@@ -1920,6 +1922,7 @@ def test_mac_tools():
         assert restored == [("test-swap-uid", "hist-1")] and agent._memory == usual_talk
         assert not (ctx.mac_recent_summary or ctx.mac_recent_facts or ctx.mac_search_context)
         assert ctx.talked_about_screen is False and not ctx.watch_session.recent_reactions
+        assert not ctx.watch_session.heard and not ctx.watch_session.entries
 
         # LongTermMemory.clear_ephemeral wipes transient recall cache
         from companion.long_term_memory import LongTermMemory
@@ -2050,6 +2053,41 @@ def test_watch_together():
         assert seen_msgs and "последние 2 реакции уже были sarcasm" in seen_msgs[0][1]["content"]
 
     asyncio.run(check_judge())
+
+
+def test_a_stopped_video_is_not_forgotten():
+    """He stops the video to ask about it: she must still know what was said there."""
+    from companion.watch_together import HEARD_CHARS, WatchSession, WatchWhisperASR
+
+    s = WatchSession()
+    s.set_enabled(True)
+    title = "Озёра севера - YouTube"
+    s.add_chunk("Это озеро называется Сейдозеро", app="Safari", title=title, now=1000.0)
+    for _ in range(4):
+        s.mark_silent()
+    assert not s.entries  # she does not joke about what is over
+    assert "Сейдозеро" in s.context_note(now=1060.0) and "Сейдозеро" in s.search_context(now=1060.0)
+    assert "Сейдозеро" not in s.context_note(now=9000.0) + s.search_context(now=9000.0)
+
+    for i in range(100):
+        s.add_chunk(f"Фраза номер {i} " + "и ещё слова " * 8, app="Safari", title=title, now=1100.0 + i)
+    heard = s.lately_heard(HEARD_CHARS, now=1200.0)
+    assert sum(len(e.transcript) for e in heard) <= HEARD_CHARS and heard[-1].transcript.startswith("Фраза номер 99 ")
+    assert heard == sorted(heard, key=lambda e: e.ts)
+
+    s.add_chunk("Теперь о другом", app="Safari", title="Горы юга - YouTube", now=1201.0)
+    assert [e.transcript for e in s.heard] == ["Теперь о другом"]
+    s.set_enabled(False)
+    assert not s.heard
+
+    # The language of the video once hid the module with the texts, and no foreign video could be heard
+    whisper = WatchWhisperASR()
+    segments = [SimpleNamespace(text=" The lake is deep", no_speech_prob=0.1), SimpleNamespace(text="[Music]", no_speech_prob=0.1)]
+    model = SimpleNamespace(transcribe=lambda audio, **_: (segments, SimpleNamespace(language="en")))
+    whisper._ensure = lambda profile: (model, "multi")
+    for spoken in (None, "en"):
+        text, lang = whisper.transcribe_sync(None, language=spoken)
+        assert text.startswith("The lake is deep") and lang == "en"
 
 
 def test_debug_trace():
@@ -2653,6 +2691,11 @@ def test_audit_hardening_and_fixes():
             for passed in ("Который сейчас час", "в котором часу", "который уже там час"):  # typed without a question mark
                 await ask.look_up(passed, "", "on", "Гоша")
             assert len(calls) == 3, f"a question about the time was missed: {calls}"
+            calls.clear()
+
+            for passed in ("А можешь дать координаты этой реки", "Покажи этот город на карте"):  # recognition leaves the mark out
+                await ask.look_up(passed, "", "on", "Гоша")
+            assert len(calls) == 2, f"a question about a place was missed: {calls}"
             calls.clear()
 
             for passed in ("А послезавтра.", "А в Стокгольме?", "А сколько стоит подписка?"):

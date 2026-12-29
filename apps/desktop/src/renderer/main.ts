@@ -277,7 +277,7 @@ async function seeScreen(): Promise<Image[]> {
     });
     const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.75 });
     const data = new Uint8Array(await blob.arrayBuffer()).toBase64();
-    return [{ source: 'screen', data: `data:image/jpeg;base64,${data}`, mime_type: 'image/jpeg' }];
+    return [{ source: 'screen', data: `data:image/jpeg;base64,${data}`, mime_type: 'image/jpeg', clicks: true }];
   } catch (e) {
     console.error('The screenshot failed:', e);
     api.debugEvent({ cat: 'ui', event: 'screenshot_error', level: 'error', msg: String(e) });

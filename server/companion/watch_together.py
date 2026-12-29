@@ -31,6 +31,10 @@ FRESH_WINDOW_SECONDS = 22.0
 MIN_NEW_TRANSCRIPT_CHARS = 55
 PAUSE_CLEAR_CHUNKS = 2
 VISUAL_ONLY_COOLDOWN_S = 95.0
+# For her answers. A person often stops the video to ask about it, so a pause does not take this away
+HEARD_SECONDS = 900.0
+HEARD_CHARS = 2400
+HEARD_CHARS_FOR_SEARCH = 1500
 
 
 _TITLE_PREFIX_RE = re.compile(r"^(?:\(\d+\)|\[\d+\])\s*")
@@ -246,6 +250,11 @@ def build_brief_query(
     return language.note("video.ask-about-match", title=short_title)[:298]
 
 
+def _is_not_speech(text: str) -> bool:
+    """What Whisper writes for music and silence. Apart, because `language` below is the language of the video."""
+    return bool(language.pattern("video.not-speech").match(text))
+
+
 class WatchWhisperASR:
     """Lazy CPU int8 Whisper engine for non-Russian Watch Together audio.
 
@@ -350,7 +359,7 @@ class WatchWhisperASR:
             parts: list[str] = []
             for seg in segments:
                 txt = (seg.text or "").strip()
-                if not txt or language.pattern("video.not-speech").match(txt):
+                if not txt or _is_not_speech(txt):
                     continue
                 if getattr(seg, "no_speech_prob", 0.0) > 0.85:
                     continue
@@ -456,6 +465,7 @@ class WatchFrame:
 class WatchSession:
     enabled: bool = False
     entries: deque[WatchEntry] = field(default_factory=lambda: deque(maxlen=12))
+    heard: deque[WatchEntry] = field(default_factory=lambda: deque(maxlen=200))
     recent_frames: deque[WatchFrame] = field(default_factory=lambda: deque(maxlen=4))
     latest_image: str | None = None
     latest_app: str = ""
@@ -482,6 +492,7 @@ class WatchSession:
 
     def reset(self) -> None:
         self.entries.clear()
+        self.heard.clear()
         self.recent_frames.clear()
         self.latest_image = None
         self.latest_title = ""
@@ -593,12 +604,13 @@ class WatchSession:
                 parts.append(", ".join(names[:18]))
         return ". ".join(parts)[:220]
 
-    def search_context(self) -> str:
+    def search_context(self, now: float | None = None) -> str:
         """Short video context passed to ask_claude.look_up() when user asks about the video."""
         if not self.enabled:
             return ""
         clean_title = language.pattern("video.site").sub("", self.latest_title).strip()
-        if not clean_title and not self.spoken_match:
+        heard = " ".join(e.transcript for e in self.lately_heard(HEARD_CHARS_FOR_SEARCH, now))
+        if not clean_title and not self.spoken_match and not heard:
             return ""
         parts: list[str] = []
         if clean_title:
@@ -609,6 +621,8 @@ class WatchSession:
             parts.append(language.note("video.on-air"))
         if self.brief:
             parts.append(language.note("video.brief", brief=self.brief[:350]))
+        if heard:
+            parts.append(language.note("video.heard-for-search", text=heard))
         return " ".join(parts)
 
     def add_frames(self, frames: list[dict[str, Any]] | None, now: float) -> None:
@@ -708,6 +722,7 @@ class WatchSession:
         if norm_title:
             if self.latest_title and _titles_differ(self.latest_title, norm_title):
                 self.entries.clear()
+                self.heard.clear()
                 self.recent_frames.clear()
                 self.unseen_chars = 0
                 self.active_chunks = 0
@@ -735,7 +750,9 @@ class WatchSession:
             self.latest_app = app
         cleaned = _clean_transcript(transcript, from_whisper=from_whisper)
         if cleaned:
-            self.entries.append(WatchEntry(ts=t, app=app or self.latest_app, transcript=cleaned))
+            entry = WatchEntry(ts=t, app=app or self.latest_app, transcript=cleaned)
+            self.entries.append(entry)
+            self.heard.append(entry)
             self.unseen_chars += len(cleaned)
         self._prune(t)
         return video_switched
@@ -777,6 +794,17 @@ class WatchSession:
             lines.append(language.note("video.heard", seconds=ago, text=e.transcript))
         return "\n".join(lines)
 
+    def lately_heard(self, chars: int, now: float | None = None) -> list[WatchEntry]:
+        """The last words of this video, old to new, also from before a pause."""
+        t = now if now is not None else time.monotonic()
+        chosen: list[WatchEntry] = []
+        for entry in reversed(self.heard):
+            chars -= len(entry.transcript)
+            if chars < 0 or (t - entry.ts) > HEARD_SECONDS:
+                break
+            chosen.append(entry)
+        return chosen[::-1]
+
     def _source_label(self) -> str:
         if self.latest_app and self.latest_title:
             return f" ({self.latest_app}: {self.latest_title})"
@@ -790,7 +818,11 @@ class WatchSession:
         """Context injected into her regular turn when the user speaks while watching."""
         if not self.enabled:
             return ""
-        timeline = self.timeline_text(now)
+        t = now if now is not None else time.monotonic()
+        heard = self.lately_heard(HEARD_CHARS, t)
+        timeline = "\n".join(
+            language.note("video.heard", seconds=max(0, int(round(t - e.ts))), text=e.transcript) for e in heard
+        )
         src = self._source_label()
         brief_block = (
             "\n" + language.note("video.brief-for-answer", brief=self.brief) + "\n"

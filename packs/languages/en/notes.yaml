@@ -40,7 +40,7 @@ search:
   during-video: |-
     About the video you are watching together right now:
     {watch_context}
-    (If the user asks about a team, player, score or event from this video, use the exact names of teams and players from here, so that the question makes sense by itself.{live_hint})
+    (If the user asks about a team, player, score, event, place, person or thing from this video, take it as clear what they mean: "this river", "that town", "he", "where is it" are what the video spoke about last. A question where it is, on which map or at which coordinates is a "fact". In question always call it by its name as it was said in the video, even if the name is unknown to you, and not by a description like "the lake where this happened". Correct a well-known name misheard by ear from the topic of the video. What was just said or shown in the video itself, and a mere reaction to it, is "no".{live_hint})
     {phrase}
   with-screen: |-
     Text on the screen:
@@ -203,6 +203,7 @@ video:
     live score and goals that have just been scored.
   brief: 'About the video or match: {brief}'
   heard: '[-{seconds}s] {text}'
+  heard-for-search: 'It was just said in it (written down by ear, names may be wrong): "{text}"'
   brief-for-answer: |-
     [Facts about the match or the video (use them to tell the teams apart by kit, goalkeepers and players; do NOT spoil future goals and the final score if they have not been shown on the screen yet!)]
     {brief}
@@ -210,13 +211,17 @@ video:
     Comment strictly from facts (what the commentator says, the attached frames in the order of time and the information): name a
     player only if the commentator said the name, it is seen on the screen or in a caption, or it follows clearly from the role or
     kit; if you are not sure who has the ball, say just that ("the goalkeeper", "the player in blue"), do not make up names.
+    Circles, arrows, captions and other marks on the frames were made by the author of the video, not by the user: never say that the
+    user marked, circled or highlighted something. Take names of places and people from what was heard and not from a similar word in
+    the phrase of the user: their speech is written down by ear too. Do not make up numbers, coordinates and names you do not know
+    for certain.
   # Goes with the phrase of the person when nothing has been said in the video
   silent: >-
     [Mode "Watching together"{source}: you are watching a video together now, fresh frames are attached.{brief} React in a lively
     and natural way, like a friend sitting next to them; {rule}]
   # Goes with the phrase of the person
   spoken: |-
-    [Mode "Watching together"{source}: what was just said in the video during the last minute]
+    [Mode "Watching together"{source}: what was said in the video, in brackets how many seconds ago]
     {timeline}{brief}
 
     You and the user are watching this video together. If they laugh, ask or comment on it, pick up the exact moment from what was heard or from the frames and describe what happens plainly, without phrases like "I see in the screenshot". {rule}
@@ -521,6 +526,12 @@ screen: |-
   ---
   {text}
   ---
+
+# Goes with a picture on which the app has marked the clicks
+screen-clicks: >-
+  The red circles on the picture were drawn by your own program: they are the places of the last mouse clicks, the thickest is the
+  last. The user did not draw them and marked nothing with them. Describe the screen as if there were no circles on it: mention neither
+  them nor any "marked" places and points. They only hint to you what the user means by "here" or "this one".
 
 mode-failed: 'The mode did not switch on: {error}'
 

@@ -505,6 +505,8 @@ async function takeScreenshot(): Promise<Screenshot | null> {
     if (!image) return null;
     jpeg = image.toJPEG(75);
   }
+  // In a video a circle looks like something shown there, and a click only stops it or moves it on
+  if (settings.watchTogether) return { jpeg, clicks: [] };
   const since = Date.now() - CLICK_MEMORY_MS;
   return {
     jpeg,

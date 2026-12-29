@@ -144,6 +144,8 @@ class ServiceContext:
         self.watch_session.recent_reactions.clear()
         self.watch_session.recent_hooks.clear()
         self.watch_session.recent_tones.clear()
+        self.watch_session.entries.clear()
+        self.watch_session.heard.clear()
         self.last_picture = self.album = None
 
     async def apply_session_profile(self, unrestricted: bool) -> bool:

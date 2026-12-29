@@ -417,6 +417,8 @@ async def process_single_conversation(
         elif about or context.talked_about_screen or context.watch_session.enabled:  # one more phrase for "and when?"
             note = (metadata or {}).get("memory_note", "")
             seen = screen_note(input_text, windows)
+            if not proactive_turn and any(img.get("clicks") for img in images or []):
+                seen = "\n\n".join(filter(None, [seen, language.note("screen-clicks")]))
             read_private = read_private or bool(seen)
             note = "\n\n".join(filter(None, [note, seen]))
             # While watching video together, prepend 2 recent episode frames before the current screenshot

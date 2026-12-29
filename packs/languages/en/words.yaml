@@ -8,6 +8,7 @@ search:
     - '^(?:(?:and|so|well|ok|okay|hey|please)[,\s]+)*(?:tell|explain|ask|translate|check|calculate|compare|what|who|whom|whose|where|when|which|how|why|is|are|was|were|do|does|did|can|could|will|would|should)\b|'
     - '^(?:and|so|but)\s+(?:today|tomorrow|yesterday|in\s+[A-Z]|on\s+\w+day)\b|'
     - '\b(how\s+(?:much|many|long|far|old|to|do|does|did|is|are)|what(?:''s|’s)?|which|when|why|who(?:''s|’s)?|where|weather|forecast|snow\w*|rain\w*|umbrella|'
+    - 'coordinates?|on\s+(?:the|a)\s+map|located|'
     - 'unsubscribe|cancel\w*|terminat\w*|help\s+me|contacts?|phone\s+number|support|customer\s+service)\b'
   # Short conversational questions about the companion and the person: they never need the search
   small-talk:
