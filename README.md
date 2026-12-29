@@ -103,6 +103,7 @@ Your companion can be a realistic person, a robot, an animal, a wizard, or an an
         <li>3D character living directly on your Mac or Linux desktop — walks across windows and perches on their ledges.</li>
         <li>Talks by voice or text chat and remembers past conversations.</li>
         <li>Takes any name and personality you choose. Speaks <strong>English</strong> and <strong>Russian</strong>, plus offers a <strong>Swedish lesson</strong> in Russian.</li>
+        <li><strong>Watches videos with you</strong>, hears them in more than 70 languages — recognised by their sound, on your own hardware — and has something to say about them.</li>
       </ul>
     </td>
     <td width="50%" valign="top">
@@ -118,7 +119,7 @@ Your companion can be a realistic person, a robot, an animal, a wizard, or an an
     <td width="50%" valign="top">
       <h3>⚡ Open Models, Your Hardware</h3>
       <ul>
-        <li>Language models via <a href="https://ollama.com">Ollama</a>; speech recognition via <a href="https://github.com/k2-fsa/sherpa-onnx">sherpa-onnx</a>.</li>
+        <li>Language models via <a href="https://ollama.com">Ollama</a>; speech recognition via <a href="https://github.com/k2-fsa/sherpa-onnx">sherpa-onnx</a>, for videos in other languages <a href="https://github.com/dkaraush/tinyasr">tinyasr</a>.</li>
         <li>Voice runs on the server — or locally in the Mac app, cloned from a short recording you provide.</li>
         <li>Optional local image generation on a server with an NVIDIA GPU.</li>
       </ul>
@@ -144,7 +145,7 @@ Your voice, conversations, memory, screen captures, mail, and files are processe
 
 | Trigger | Default | When | What is sent |
 | :--- | :---: | :--- | :--- |
-| **Downloads** | `Setup / Add` | During installation, or when adding a model, voice, or language. The model for videos watched together may also check for a newer version on load | Requests for files only — nothing about you |
+| **Downloads** | `Setup / Add` | During installation, or when adding a model, voice, or language. | Requests for files only — nothing about you |
 | **Weather** | `On ask` | When you ask about the weather | The name of the town, to [Open-Meteo](https://open-meteo.com) |
 | **A web page** | `On ask` | When you ask about the open page in Safari and Safari does not expose its text | The URL of that page, directly to its own site |
 | **Gemini or Claude** | `Off` | **Off by default.** Only if switched on with your own subscription, when the companion doesn't know something | One distilled question from what you said and the window, letter, page, or video it concerns. A filter strips your name, address, phone/bank numbers, and passwords, though it can miss things |
@@ -276,6 +277,8 @@ Ledgewick's own code is released under the **[MIT licence](LICENSE)**: use it, m
 | **Server origin** | Started as a fork of [Open-LLM-VTuber](https://github.com/Open-LLM-VTuber/Open-LLM-VTuber) (MIT — notice in [server/LICENSE](server/LICENSE)) |
 | **GNOME extension** | [`windows@ledgewick`](apps/desktop/native/linux/gnome/windows@ledgewick) is **GPL-2.0-or-later**, as required by [GNOME extension review guidelines](https://gjs.guide/extensions/review-guidelines/review-guidelines.html) |
 | **Speech recognition** | Powered by [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0), which bundles `espeak-ng` (**GPL-3.0-or-later**). Because of that, the **built** app and Docker image may only be redistributed as a whole under the GPL with source. This repository's source code remains MIT |
+| **Speech models** | [GigaAM v4](https://github.com/salute-developers/GigaAM) for Russian (MIT), [Parakeet v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) for English (CC-BY-4.0), [KB Whisper](https://huggingface.co/KBLab) for Swedish (Apache-2.0) |
+| **Videos in other languages** | [tinyasr](https://github.com/dkaraush/tinyasr) and [its models](https://huggingface.co/TelegramMessenger/TinyASR) (Apache-2.0). The authors publish only the source, so the server downloads [our unchanged build](https://github.com/Tihoxodka/Ledgewick/releases/tag/tinyasr-c2e03f2) of it |
 | **Built-in motions** | Sourced from the CC0 packs [Universal Animation Library](https://quaternius.com) (Quaternius) and [KayKit Character Animations](https://kaylousberg.itch.io/kaykit-character-animations) (Kay Lousberg), or authored for this project |
 | **Swedish vocabulary** | `server/companion/teacher/sv_50k.txt` is from [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC-BY-SA-4.0) |
 | **Bundled libraries** | The built app includes all licences in `THIRD-PARTY-NOTICES.txt`; for server dependencies see [What is not ours](server/README.md#what-is-not-ours) |

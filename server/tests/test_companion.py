@@ -2057,7 +2057,7 @@ def test_watch_together():
 
 def test_a_stopped_video_is_not_forgotten():
     """He stops the video to ask about it: she must still know what was said there."""
-    from companion.watch_together import HEARD_CHARS, WatchSession, WatchWhisperASR
+    from companion.watch_together import HEARD_CHARS, WatchSession
 
     s = WatchSession()
     s.set_enabled(True)
@@ -2079,15 +2079,6 @@ def test_a_stopped_video_is_not_forgotten():
     assert [e.transcript for e in s.heard] == ["Теперь о другом"]
     s.set_enabled(False)
     assert not s.heard
-
-    # The language of the video once hid the module with the texts, and no foreign video could be heard
-    whisper = WatchWhisperASR()
-    segments = [SimpleNamespace(text=" The lake is deep", no_speech_prob=0.1), SimpleNamespace(text="[Music]", no_speech_prob=0.1)]
-    model = SimpleNamespace(transcribe=lambda audio, **_: (segments, SimpleNamespace(language="en")))
-    whisper._ensure = lambda profile: (model, "multi")
-    for spoken in (None, "en"):
-        text, lang = whisper.transcribe_sync(None, language=spoken)
-        assert text.startswith("The lake is deep") and lang == "en"
 
 
 def test_debug_trace():
@@ -2285,13 +2276,104 @@ def test_log_audit_fixes():
     asyncio.run(check_repeat())
 
 
-def test_watch_sports_upgrade():
+def test_who_hears_a_video():
+    """The language is found by the sound, once for the whole video."""
     import numpy as np
+    from companion.video_hearing import VideoLanguage, hear_video
+    from companion.watch_together import WatchSession, _clean_transcript, _prefers_swedish_asr
+
+    piece = np.full(16000, 0.1, dtype=np.float32)
+    said = []
+
+    class Usual:
+        async def async_transcribe_np(self, audio):
+            said.append("usual")
+            return "фор зе ферст тайм"
+
+    class Ears:
+        finds_languages = hears_swedish = True
+        sound = {}, 0.0
+
+        def languages(self, audio, own):
+            return self.sound
+
+        def knows(self, code):
+            return code != "eo"
+
+        def hear(self, audio, code):
+            said.append(code)
+            if code == "de":
+                raise RuntimeError("the file is damaged")
+            return "for the first time"
+
+        def hear_swedish(self, audio, title):
+            said.append(("kb", title))
+            return "för första gången"
+
+    ears = Ears()
+
+    def hear(spoken, sound, title="", ears=ears):
+        ears.sound = sound
+        said.clear()
+        return asyncio.run(hear_video(piece, Usual(), spoken, title, ears))
+
+    # English with music: the usual recognizer would write it in Russian letters
+    film = VideoLanguage()
+    assert hear(film, ({}, 0.0)) == ("", "none", "") and not said, "only music"
+    assert hear(film, ({"en": 0.6, "ru": 0.3, "other": 0.1}, 8.0)) == ("for the first time", "tinyasr", "en")
+    assert said == ["en"] and not film.decided
+    assert hear(film, ({"en": 0.99}, 8.0))[2] == "en" and not film.decided
+    assert hear(film, ({"en": 0.99}, 8.0))[2] == "en" and film.decided == "en"
+    # Decided: a single mistake, silence and a doubtful sound change nothing any more
+    for sound in (({"ru": 0.97}, 8.0), ({}, 0.0), ({"ru": 0.7}, 8.0), ({"ru": 0.99}, 8.0), ({"ru": 0.99}, 2.0), ({"en": 0.6}, 8.0), ({"ru": 0.99}, 8.0)):
+        assert hear(film, sound)[1:] == ("tinyasr", "en")
+    # An advertisement came first, the film is in Russian
+    for _ in range(2):
+        hear(film, ({"ru": 0.99}, 8.0))
+    assert film.decided == "ru" and hear(film, ({"ru": 0.99}, 8.0))[1:] == ("primary", "ru") and said == ["usual"]
+
+    # Swedish has its own model, without it tinyasr
+    swedish = {"sv": 0.95}, 8.0
+    assert hear(VideoLanguage(), swedish, "Malmö") == ("för första gången", "kb-whisper", "sv") and said == [("kb", "Malmö")]
+    ears.hears_swedish = False
+    assert hear(VideoLanguage(), swedish)[1:] == ("tinyasr", "sv")
+    ears.hears_swedish = True
+    # A language nobody here knows, a damaged model: no nonsense of the usual recognizer
+    assert hear(VideoLanguage(), ({"eo": 0.95}, 8.0)) == ("", "none", "eo") and not said
+    assert hear(VideoLanguage(), ({"de": 0.95}, 8.0)) == ("", "none", "de")
+    # Never sure: she waits, and it ends some time
+    doubt = VideoLanguage()
+    for _ in range(5):
+        assert hear(doubt, ({"en": 0.4, "fr": 0.3, "other": 0.3}, 8.0)) == ("", "none", "")
+    hear(doubt, ({"en": 0.4, "fr": 0.3, "other": 0.3}, 8.0))
+    assert doubt.decided == "en"
+
+    # Without the addition for videos: the usual one, and the lesson hears what the title calls Swedish
+    ears.finds_languages = False
+    assert hear(VideoLanguage(), swedish)[1:] == ("primary", "ru")
+    session = WatchSession()
+    assert hear(session.language_of("Safari", "Man City - Arsenal | Viaplay"), swedish)[1] == "kb-whisper"
+    ears.finds_languages = True
+
+    # Another video begins anew, another window in front does not
+    first = session.language_of("Safari", "The lake - YouTube")
+    assert not first.votes
+    first.decided = "en"
+    session.add_chunk("The lake is deep", app="Safari", title="The lake - YouTube", foreign=True)
+    assert session.language_of("Mail", "Inbox") is first and session.language_of("Safari", "(2) The lake - YouTube") is first
+    assert session.language_of("Safari", "") is first
+    assert session.language_of("Safari", "Горы юга - YouTube").decided == ""
+
+    sv_line = "Haaland slår in bollen i mål för Manchester City efter en fantastisk passning"
+    assert _clean_transcript(sv_line) == _clean_transcript(sv_line, foreign=True) == sv_line
+    assert _prefers_swedish_asr("Allsvenskan höjdpunkter: Malmö FF - AIK") and not _prefers_swedish_asr("Озёра севера - YouTube")
+
+
+def test_watch_sports_upgrade():
     from companion.watch_together import (
         WatchSession,
         build_brief_query,
         judge_reaction,
-        transcribe_watch_audio,
     )
 
     # 1. Sports brief detection (highlights vs live broadcast + spoken match)
@@ -2346,86 +2428,7 @@ def test_watch_sports_upgrade():
     ep = s.episode_images(max_frames=3, now=2002.0)
     assert len(ep) == 3 and ep[0]["data"].endswith("IMG1") and ep[2]["data"].endswith("IMG3")
 
-    # 3. Hybrid ASR routing: Latin title uses Whisper directly; Cyrillic uses primary; garbled falls back to Whisper
-    class FakePrimary:
-        def __init__(self, out):
-            self.out = out
-            self.calls = 0
-
-        async def async_transcribe_np(self, audio):
-            self.calls += 1
-            return self.out
-
-    class FakeWhisper:
-        def __init__(self, out, lang="en"):
-            self.out = out
-            self.lang = lang
-            self.calls = 0
-            self.prompts = []
-            self.profiles = []
-
-        async def transcribe(self, audio, initial_prompt="", language=None, profile="multi"):
-            self.calls += 1
-            self.prompts.append(initial_prompt)
-            self.profiles.append(profile)
-            return self.out, self.lang
-
     async def check_async():
-        loud = np.full(16000, 0.1, dtype=np.float32)
-        p_en = FakePrimary("should not run")
-        w_en = FakeWhisper("Donnarumma passes straight to the Leeds forward!", "en")
-        txt, eng, lang = await transcribe_watch_audio(
-            loud, p_en, s, title="HIGHLIGHTS | Man City 2-1 Leeds United - YouTube", whisper_engine=w_en
-        )
-        assert eng == "whisper" and lang == "en" and "Donnarumma" in txt
-        assert p_en.calls == 0 and w_en.calls == 1 and "Donnarumma" in w_en.prompts[0]
-
-        s_ru = WatchSession()
-        s_ru.set_enabled(True)
-        p_ru = FakePrimary("Улитка-пианист в этой игре просто абсурд")
-        w_ru = FakeWhisper("unused", "ru")
-        txt2, eng2, _ = await transcribe_watch_audio(
-            loud, p_ru, s_ru, title="Elin - Рпг про рвоту и налоги - YouTube", whisper_engine=w_ru
-        )
-        assert eng2 == "primary" and p_ru.calls == 1 and w_ru.calls == 0
-
-        # Garbled Latin from Russian primary falls back to Whisper
-        p_garb = FakePrimary("Toust not aneno thing tho do in thesecond f Y d wan't saye")
-        w_fb = FakeWhisper("Great save by the goalkeeper in the box", "en")
-        txt3, eng3, lang3 = await transcribe_watch_audio(loud, p_garb, s_ru, title="", whisper_engine=w_fb)
-        assert eng3 == "whisper" and lang3 == "en" and "goalkeeper" in txt3
-
-        # Swedish commentary: preserved by _clean_transcript & routed to KBLab kb-whisper-sv
-        from companion.watch_together import _clean_transcript, _prefers_swedish_asr
-
-        sv_line = "Haaland slår in bollen i mål för Manchester City efter en fantastisk passning"
-        assert _clean_transcript(sv_line) == sv_line
-        assert _clean_transcript(sv_line, from_whisper=True) == sv_line
-        assert _prefers_swedish_asr("Man City - Arsenal | Viaplay")
-        assert _prefers_swedish_asr("Allsvenskan höjdpunkter: Malmö FF - AIK")
-
-        s_sv = WatchSession()
-        s_sv.set_enabled(True)
-        w_sv = FakeWhisper(sv_line, "sv")
-        txt_sv, eng_sv, lang_sv = await transcribe_watch_audio(
-            loud, FakePrimary("unused"), s_sv, title="Man City - Arsenal | Viaplay", whisper_engine=w_sv
-        )
-        assert eng_sv == "kb-whisper-sv" and lang_sv == "sv" and w_sv.profiles == ["sv"]
-        assert "mål" in txt_sv
-
-        # Auto-detected Swedish on generic English/unknown title switches next chunk to kb-whisper-sv
-        s_auto_sv = WatchSession()
-        s_auto_sv.set_enabled(True)
-        w_auto_sv = FakeWhisper(sv_line, "sv")
-        _, eng_a1, _ = await transcribe_watch_audio(
-            loud, FakePrimary("Toust not aneno thing tho do in thesecond f Y d wan't saye"), s_auto_sv, title="Stream 1", whisper_engine=w_auto_sv
-        )
-        assert eng_a1 == "whisper" and s_auto_sv.detected_lang == "sv"
-        _, eng_a2, _ = await transcribe_watch_audio(
-            loud, FakePrimary("unused"), s_auto_sv, title="Stream 1", whisper_engine=w_auto_sv
-        )
-        assert eng_a2 == "kb-whisper-sv" and w_auto_sv.profiles[-1] == "sv"
-
         # Multi-frame judge sends all 3 episode frames + brief
         seen = []
 
@@ -3371,6 +3374,8 @@ def test_the_app_may_hear_by_itself():
     assert client.get("/hearing/..%2Fconf.yaml").status_code == client.get("/hearing/encoder.onnx").status_code == 404
     config = ASRConfig(kind="nemo-transducer", model="hears", tokens="hears/tokens.txt")
     assert client.get("/hearing").json()["id"] == "hears" and client.get("/hearing/encoder.onnx").text == "encoder.int8.onnx"
+    (folder / "joiner.int8.onnx").rename(folder / "joiner.onnx")  # some models have the small parts only whole
+    assert client.get("/hearing").json()["files"]["joiner.onnx"] == 16 and client.get("/hearing/joiner.onnx").text == "joiner.int8.onnx"
     # The words in the recording of a voice
     assert client.post("/hearing", content=np.array([0, 16384, -32768], "<i2").tobytes()).json() == {"text": "words"}
     assert heard[0].tolist() == [0, 0.5, -1]

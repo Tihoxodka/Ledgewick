@@ -14,9 +14,8 @@ from .watch_together import (
     build_reaction_prompt,
     decode_pcm16_b64,
     judge_reaction,
-    transcribe_watch_audio,
-    watch_whisper,
 )
+from .video_hearing import VideoEars, hear_video
 from .gpu_clocks import clocks
 from .long_term_memory import active_facts_count, memory
 from .pictures.studio import studio
@@ -44,6 +43,8 @@ class WSMessage(TypedDict, total=False):
     images: Optional[List[dict]]
     history_uid: Optional[str]
 
+
+video_ears = VideoEars()
 
 # A talk is going on or about to: the video card must not fall asleep
 TALK = {
@@ -272,7 +273,7 @@ class WebSocketHandler:
 
         if not self.client_connections:
             clocks.release_now()
-            watch_whisper.unload()
+            video_ears.unload()
 
         logger.info(f"Client {client_uid} disconnected")
         message_handler.cleanup_client(client_uid)
@@ -517,7 +518,7 @@ class WebSocketHandler:
         if not enabled and not any(
             c.watch_session.enabled for c in self.client_contexts.values()
         ):
-            watch_whisper.unload()
+            video_ears.unload()
         logger.info(f"Watch Together mode -> {enabled} for {client_uid}")
         debug_trace.emit("watch", "mode", client_uid=client_uid, data={"enabled": enabled})
 
@@ -580,11 +581,8 @@ class WebSocketHandler:
         session = context.watch_session
         try:
             audio_np = decode_pcm16_b64(pcm16)
-            transcript, asr_engine, asr_lang = await transcribe_watch_audio(
-                audio_np,
-                context.asr_engine,
-                session,
-                title=title,
+            transcript, asr_engine, asr_lang = await hear_video(
+                audio_np, context.asr_engine, session.language_of(app, title), session.asr_prompt(title), video_ears
             )
             video_switched = session.add_chunk(
                 transcript,
@@ -592,7 +590,7 @@ class WebSocketHandler:
                 app=app,
                 title=title,
                 frames=frames,
-                from_whisper=(asr_engine != "primary"),
+                foreign=(asr_engine != "primary"),
             )
             if transcript:
                 if not getattr(context, "unrestricted", False):

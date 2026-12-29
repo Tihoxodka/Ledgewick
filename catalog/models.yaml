@@ -57,23 +57,23 @@ models:
     recommended: true
 
   # --- hearing ---
-  - id: gigaam-v3
+  - id: gigaam-v4
     role: hearing
-    title: GigaAM v3
+    title: GigaAM v4
     languages: [ru]
     source:
-      archive: https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-ctc-punct-giga-am-v3-russian-2025-12-16.tar.bz2
-      sha256: 20e41e160efa6f2460a7ef6554cdbbb9e8fffb2b92e6bc708e9406bd8b9256ea
-      folder: sherpa-onnx-nemo-ctc-punct-giga-am-v3-russian-2025-12-16
-      files: [model.int8.onnx, tokens.txt]
-    disk_gb: 0.2
+      huggingface: csukuangfj/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28
+      revision: 963201ca6ea635f0c37efa8b1d1ab62f9b47cdb1
+      folder: sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28
+      files: [encoder.int8.onnx, decoder.onnx, joiner.onnx, tokens.txt]
+    disk_gb: 0.25
     licence: MIT
     recommended: true
     settings:
       asr_config:
-        kind: nemo-ctc
-        model: ./models/sherpa-onnx-nemo-ctc-punct-giga-am-v3-russian-2025-12-16/model.int8.onnx
-        tokens: ./models/sherpa-onnx-nemo-ctc-punct-giga-am-v3-russian-2025-12-16/tokens.txt
+        kind: nemo-transducer
+        model: ./models/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28
+        tokens: ./models/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28/tokens.txt
 
   - id: parakeet-v2
     role: hearing
@@ -125,17 +125,68 @@ models:
     settings: { tts_config: { engine: kokoro, model_path: models/kokoro-multi-lang-v1_0 } }
 
   # --- video ---
-  - id: whisper-small
+  - id: tinyasr
     role: video
-    title: Whisper small
+    title: tinyasr
+    note: the program for the models below, built by .github/workflows/tinyasr.yml, its authors publish only the source
     source:
-      huggingface: Systran/faster-whisper-small
-      revision: 536b0662742c02347bc0e980a01041f333bce120
-      files: [config.json, model.bin, tokenizer.json, vocabulary.txt]
-      # The library looks for it in its own cache inside models/
-      cached: true
-    disk_gb: 0.5
-    licence: MIT
+      archive: https://github.com/Tihoxodka/Ledgewick/releases/download/tinyasr-c2e03f2/tinyasr-c2e03f2.zip
+      sha256: 62c1fa36f477e9bc9f0b2607394a565f2189999be81851789561e3a600a96301
+      folder: tinyasr-library
+      files: [libtinyasr-linux-x86_64.so, libtinyasr-linux-aarch64.so, libtinyasr-darwin-arm64.dylib, LICENSE]
+    disk_gb: 0.01
+    licence: Apache-2.0
+    recommended: true
+  - id: tinyasr-models
+    role: video
+    title: the models of tinyasr
+    note: more than 70 languages, and which of them a video is in. Swedish videos go to KB Whisper small if the lesson is here
+    source:
+      huggingface: TelegramMessenger/TinyASR
+      revision: 0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239
+      folder: tinyasr
+      files:
+        - models/tinylid.bin.gz
+        - models/silero_vad.onnx.gz
+        - models/am.tzf.gz
+        - models/ar.tzf.gz
+        - models/be.tzf.gz
+        - models/bg-sr-hr-bs-sl-mk.tzf.gz
+        - models/bn.tzf.gz
+        - models/el.tzf.gz
+        - models/en-es-it-pt.tzf.gz
+        - models/en-km.tzf.gz
+        - models/en-ru-uk.tzf.gz
+        - models/fa.tzf.gz
+        - models/fr-de.tzf.gz
+        - models/gu-bn-pa-si-or-as.tzf.gz
+        - models/he.tzf.gz
+        - models/hi-mr-ur.tzf.gz
+        - models/hu-fi-et.tzf.gz
+        - models/id-ms.tzf.gz
+        - models/ja.tzf.gz
+        - models/ka-hy.tzf.gz
+        - models/kk-ky.tzf.gz
+        - models/ko.tzf.gz
+        - models/ku.tzf.gz
+        - models/lt-lv.tzf.gz
+        - models/mn.tzf.gz
+        - models/my.tzf.gz
+        - models/nl-sv-no-da-is-af.tzf.gz
+        - models/pl-cs-sk.tzf.gz
+        - models/ro-sq.tzf.gz
+        - models/ta-te-kn-ml.tzf.gz
+        - models/tg.tzf.gz
+        - models/th-lo.tzf.gz
+        - models/tk.tzf.gz
+        - models/tr-az.tzf.gz
+        - models/tt-ba.tzf.gz
+        - models/uz.tzf.gz
+        - models/vi.tzf.gz
+        - models/yue.tzf.gz
+        - models/zh.tzf.gz
+    disk_gb: 1.3
+    licence: Apache-2.0
     recommended: true
 
   # --- lesson ---

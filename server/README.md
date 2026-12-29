@@ -1,6 +1,6 @@
 # The server
 
-Speech recognition works on the processor (GigaAM v3 for Russian, Parakeet v2 for English), the talking model on the video card through Ollama.
+Speech recognition works on the processor (GigaAM v4 for Russian, Parakeet v2 for English), the talking model on the video card through Ollama.
 The app speaks by itself; if it does not, the server does it, with Silero in Russian and Kokoro in English.
 
 ## Installing
@@ -46,6 +46,16 @@ tools of the Mac wrongly.
 Ollama gives a model a short context on a card with less than 24 GB, 4096 tokens, and drops the beginning of a longer talk without
 a word. The server notices that and makes the model a second name with 32768 (`llm_config.context`); it takes no place on the disk. If
 the model then no longer fits into the video memory as a whole, `doctor` says so.
+
+## Videos watched together
+
+`--add video` brings [tinyasr](https://github.com/dkaraush/tinyasr) and its models of more than 70 languages, 1.3 GB; only the one in use, 35 MB, is in the memory. `companion/video_hearing.py`
+decides who listens. The language is found by the sound, once for the whole video, in about the first half a minute of speech; until it is clear at least by half,
+nothing is written down. Then a video in the language of the talk is heard by the usual recognizer, a Swedish one by KB Whisper small if the lesson is there,
+any other by tinyasr. A new title begins anew, and so do three pieces in a row in another language: an advertisement was first. Without the addition she
+understands only videos in the language of the talk.
+
+The library is built by [`.github/workflows/tinyasr.yml`](../.github/workflows/tinyasr.yml), [how to renew it](../docs/RELEASES.md#the-library-for-videos).
 
 ## Updating
 

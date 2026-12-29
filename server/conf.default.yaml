@@ -21,9 +21,9 @@ llm_config:
 
 # Speech recognition on the processor
 asr_config:
-  kind: nemo-ctc
-  model: './models/sherpa-onnx-nemo-ctc-punct-giga-am-v3-russian-2025-12-16/model.int8.onnx'
-  tokens: './models/sherpa-onnx-nemo-ctc-punct-giga-am-v3-russian-2025-12-16/tokens.txt'
+  kind: nemo-transducer
+  model: './models/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28'
+  tokens: './models/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28/tokens.txt'
   num_threads: 8
 
 # The voice of the server, used when the app does not speak by itself

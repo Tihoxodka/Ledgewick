@@ -32,12 +32,6 @@ def is_own_text(text: str) -> bool:
     return language_of(text) == "en"
 
 
-def is_foreign_title(title: str) -> bool:
-    """Mostly letters that English does not have."""
-    letters = re.findall(r"[^\W\d_]", title)
-    return len(letters) >= 8 and sum(c.isascii() for c in letters) * 2 < len(letters)
-
-
 def is_garbled(heard: str) -> bool:
     """English words in a row that do not make English: the smallest words are nearly absent."""
     words = re.findall(r"[a-z]+", heard.casefold())

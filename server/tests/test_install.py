@@ -348,7 +348,7 @@ def test_setup_asks_only_what_it_must():
              patch.object(catalog, "in_ollama", lambda *_: set()), \
              patch.object(manage, "Pairing", lambda: Pairing(Path(tmp) / "connection")):
             assert manage.setup(said) == 0
-            assert brought == ["gemma4-12b", "qwen3-embedding", "gigaam-v3", "silero-v5-ru"]
+            assert brought == ["gemma4-12b", "qwen3-embedding", "gigaam-v4", "silero-v5-ru"]
             assert read_yaml(Path(tmp) / "conf.yaml") == {"system_config": {"host": "100.1.1.1", "encrypted": True}}
             said.address = manage.EVERYWHERE  # as install.sh does for another computer
             assert manage.setup(said) == 0 and read_yaml(Path(tmp) / "conf.yaml")["system_config"] == {"host": "0.0.0.0", "encrypted": True}
@@ -460,7 +460,7 @@ def test_an_update_keeps_what_the_person_has_chosen():
             assert asked.add == ["lesson"], "what was there is brought up to date, new additions are not"
             manage.choose_models(asked)
             assert not {"gemma4-12b", "gemma4-e4b"} & {*brought}, "a model that is not in the catalogue stays"
-            assert lesson <= {*brought} and "gigaam-v3" in brought
+            assert lesson <= {*brought} and "gigaam-v4" in brought
             assert read_yaml(settings) == own
             assert manage.for_update(Path(tmp) / "nothing").add == ["lesson"], "the old catalogue cannot be read"
 

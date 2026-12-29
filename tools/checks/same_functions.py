@@ -27,7 +27,7 @@ OF_A_PHRASE = {
     "mac_tools": "is_continue_read_request is_read_aloud_request is_verbatim_read_request language_of "
                  "is_own_text _clean_text_for_speech might_need_mac_tools _sanitize_search_snippet",
     "watch_together": "is_garbled _clean_transcript _content_stems is_live_sports_title extract_spoken_match "
-                      "build_brief_query _prefers_swedish_asr _prefers_multilingual_asr",
+                      "build_brief_query _prefers_swedish_asr",
     "user": "home_town_in is_home",
     "utils.spoken_numbers": "say_numbers",
     "tts.silero": "for_silero",

@@ -17,6 +17,13 @@ SAMPLE_RATE = 16000
 HISS = 3e-4
 # A recording of a voice for the app is 15 seconds
 LONGEST_RECORDING = 60
+PARTS = ("encoder", "decoder", "joiner")
+
+
+def _part(folder: Path, part: str) -> Path:
+    """The small parts of some models are published only whole, not as int8."""
+    small = folder / f"{part}.int8.onnx"
+    return small if small.exists() else folder / f"{part}.onnx"
 
 
 class SpeechRecognizer:
@@ -26,7 +33,7 @@ class SpeechRecognizer:
         if kind == "nemo-transducer":
             self._hiss = np.random.default_rng(0)
             self._recognizer = sherpa_onnx.OfflineRecognizer.from_transducer(
-                **{part: f"{model}/{part}.int8.onnx" for part in ("encoder", "decoder", "joiner")},
+                **{part: str(_part(Path(model), part)) for part in PARTS},
                 model_type="nemo_transducer", feature_dim=128, **common,
             )  # fmt: skip
         else:
@@ -49,7 +56,7 @@ def _parts(config: ASRConfig) -> dict[str, Path]:
     """The files of the model by the names the app keeps them under."""
     model = Path(config.model)
     if config.kind == "nemo-transducer":
-        return {**{f"{part}.onnx": model / f"{part}.int8.onnx" for part in ("encoder", "decoder", "joiner")}, "tokens.txt": Path(config.tokens)}
+        return {**{f"{part}.onnx": _part(model, part) for part in PARTS}, "tokens.txt": Path(config.tokens)}
     return {"model.onnx": model, "tokens.txt": Path(config.tokens)}
 
 

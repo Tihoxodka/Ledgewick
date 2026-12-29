@@ -9,10 +9,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from difflib import SequenceMatcher
 import json
-import os
-from pathlib import Path
 import re
-import threading
 import time
 from typing import Any, Awaitable, Callable
 
@@ -21,6 +18,7 @@ import numpy as np
 
 from . import language
 from .long_term_memory import memory
+from .video_hearing import SWEDISH, VideoLanguage
 
 
 REACTION_COOLDOWN_S = 75.0
@@ -97,14 +95,14 @@ def _titles_differ(prev: str, curr: str) -> bool:
 
 
 _MIXED_SCRIPT_WORD_RE = re.compile(r"[а-яА-ЯёЁ][A-Za-zÅÄÖåäö]|[A-Za-zÅÄÖåäö][а-яА-ЯёЁ]")
-def _clean_transcript(text: str, *, from_whisper: bool = False) -> str:
+def _clean_transcript(text: str, *, foreign: bool = False) -> str:
     s = " ".join((text or "").split()).strip()
     if len(s) < 6:
         return ""
     words = s.lower().split()
     if len(words) >= 3 and len(set(words)) == 1:
         return ""
-    if not from_whisper:
+    if not foreign:
         # Drop short mixed-script ASR glitches like "ЧаH" and Russian-model Latin gibberish
         if len(words) <= 2 and _MIXED_SCRIPT_WORD_RE.search(s):
             return ""
@@ -157,13 +155,6 @@ def _prefers_swedish_asr(title: str) -> bool:
     if cyr >= 3:
         return False
     return bool(_SWEDISH_TITLE_RE.search(raw))
-
-
-def _prefers_multilingual_asr(title: str) -> bool:
-    """True when the title says that the video is in another language than the talk."""
-    if _prefers_swedish_asr(title):
-        return True
-    return language.rules().is_foreign_title(language.pattern("video.site").sub("", _normalize_title(title)))
 
 
 _WATCH_MEDIA_APPS = frozenset({
@@ -250,204 +241,6 @@ def build_brief_query(
     return language.note("video.ask-about-match", title=short_title)[:298]
 
 
-def _is_not_speech(text: str) -> bool:
-    """What Whisper writes for music and silence. Apart, because `language` below is the language of the video."""
-    return bool(language.pattern("video.not-speech").match(text))
-
-
-class WatchWhisperASR:
-    """Lazy CPU int8 Whisper engine for non-Russian Watch Together audio.
-
-    Keeps only one model in RAM at a time:
-    - profile="multi": multilingual faster-whisper small (EN/auto-detect)
-    - profile="sv":    local KBLab kb-whisper-small (Swedish TV/radio commentary) when present
-    """
-
-    def __init__(
-        self,
-        model_name: str | None = None,
-        sv_model_dir: str | None = None,
-        download_root: str | None = None,
-        cpu_threads: int = 8,
-    ) -> None:
-        self.model_name = model_name or os.environ.get("LEDGEWICK_WATCH_WHISPER_MODEL", "small")
-        self.download_root = download_root or os.environ.get(
-            "LEDGEWICK_WATCH_WHISPER_DIR", "models"
-        )
-        self.sv_model_dir = Path(
-            sv_model_dir
-            or os.environ.get(
-                "LEDGEWICK_WATCH_SV_WHISPER_DIR",
-                str(Path(self.download_root) / "kb-whisper-small"),
-            )
-        )
-        self.cpu_threads = cpu_threads
-        self._model: Any = None
-        self._active_profile: str = ""
-        self._lock = threading.Lock()
-
-    def _unload_unlocked(self) -> None:
-        if self._model is not None:
-            try:
-                inner = getattr(self._model, "model", None)
-                if inner is not None and hasattr(inner, "unload_model"):
-                    inner.unload_model()
-            except Exception:
-                pass
-            self._model = None
-            prev = self._active_profile
-            self._active_profile = ""
-            logger.info(f"WatchWhisperASR unloaded ({prev or 'model'})")
-
-    def _ensure(self, profile: str = "multi") -> tuple[Any, str]:
-        target_profile = "sv" if (profile == "sv" and self.sv_model_dir.exists()) else "multi"
-        if self._model is not None and self._active_profile == target_profile:
-            return self._model, target_profile
-        self._unload_unlocked()
-        from faster_whisper import WhisperModel
-
-        t0 = time.perf_counter()
-        if target_profile == "sv":
-            self._model = WhisperModel(
-                str(self.sv_model_dir),
-                device="cpu",
-                compute_type="int8",
-                cpu_threads=self.cpu_threads,
-            )
-            label = f"kb-whisper-sv ({self.sv_model_dir.name})"
-        else:
-            self._model = WhisperModel(
-                self.model_name,
-                device="cpu",
-                compute_type="int8",
-                cpu_threads=self.cpu_threads,
-                download_root=self.download_root,
-            )
-            label = self.model_name
-        self._active_profile = target_profile
-        logger.info(
-            f"WatchWhisperASR loaded {label} (cpu/int8) in {time.perf_counter() - t0:.2f}s"
-        )
-        return self._model, target_profile
-
-    def unload(self) -> None:
-        with self._lock:
-            self._unload_unlocked()
-
-    def transcribe_sync(
-        self,
-        audio: np.ndarray,
-        initial_prompt: str = "",
-        language: str | None = None,
-        profile: str = "multi",
-    ) -> tuple[str, str]:
-        with self._lock:
-            model, used_profile = self._ensure(profile)
-            kwargs: dict[str, Any] = {
-                "beam_size": 1,
-                "temperature": 0.0,
-                "vad_filter": True,
-                "condition_on_previous_text": False,
-                "no_speech_threshold": 0.6,
-            }
-            eff_lang = "sv" if used_profile == "sv" else language
-            if eff_lang:
-                kwargs["language"] = eff_lang
-            if initial_prompt:
-                kwargs["initial_prompt"] = initial_prompt[:220]
-            segments, info = model.transcribe(audio, **kwargs)
-            parts: list[str] = []
-            for seg in segments:
-                txt = (seg.text or "").strip()
-                if not txt or _is_not_speech(txt):
-                    continue
-                if getattr(seg, "no_speech_prob", 0.0) > 0.85:
-                    continue
-                parts.append(txt)
-            text = " ".join(parts).strip()
-            lang = eff_lang or str(getattr(info, "language", "") or "")
-            return text, lang
-
-    async def transcribe(
-        self,
-        audio: np.ndarray,
-        initial_prompt: str = "",
-        language: str | None = None,
-        profile: str = "multi",
-    ) -> tuple[str, str]:
-        return await asyncio.to_thread(self.transcribe_sync, audio, initial_prompt, language, profile)
-
-
-watch_whisper = WatchWhisperASR()
-
-
-async def transcribe_watch_audio(
-    audio_np: np.ndarray,
-    primary_asr: Any,
-    session: WatchSession,
-    title: str = "",
-    whisper_engine: WatchWhisperASR | None = None,
-) -> tuple[str, str, str]:
-    """Hybrid ASR for Watch Together:
-    - Russian videos -> fast primary GigaAM v3 Russian
-    - Swedish videos (Viaplay/SVT/TV4/åäö or detected lang='sv') -> KBLab kb-whisper-small (CPU int8)
-    - English & other foreign videos -> multilingual faster-whisper small (CPU int8)
-
-    Returns (transcript, engine_name, language).
-    """
-    if audio_np.size <= 800:
-        return "", "none", ""
-    whisper = whisper_engine or watch_whisper
-    own = language.current().id
-    eff_title = title or session.latest_title
-    want_sv = session.detected_lang == "sv" or _prefers_swedish_asr(eff_title)
-    use_whisper_direct = want_sv or _prefers_multilingual_asr(eff_title) or (
-        bool(session.detected_lang) and session.detected_lang != own
-    )
-    if use_whisper_direct:
-        try:
-            profile = "sv" if want_sv else "multi"
-            lang_hint = "sv" if want_sv else (
-                session.detected_lang if session.detected_lang and session.detected_lang != own else None
-            )
-            text, lang = await whisper.transcribe(
-                audio_np,
-                initial_prompt=session.asr_prompt(title),
-                language=lang_hint,
-                profile=profile,
-            )
-            if lang and len(text) >= 12:
-                session.detected_lang = lang
-            eng_name = "kb-whisper-sv" if profile == "sv" else "whisper"
-            return text, eng_name, lang
-        except Exception as e:
-            logger.warning(f"WatchWhisperASR error, falling back to primary ASR: {e}")
-
-    primary_text = ""
-    if primary_asr is not None:
-        primary_text = await primary_asr.async_transcribe_np(audio_np)
-
-    # Auto-fallback to multilingual Whisper if Russian GigaAM returned garbled Latin or empty on loud speech
-    rms = float(np.sqrt(np.mean(np.square(audio_np)))) if audio_np.size else 0.0
-    needs_fallback = language.rules().is_garbled(primary_text) or (
-        len(primary_text.strip()) < 6 and rms >= 0.015
-    )
-    if needs_fallback:
-        try:
-            w_text, lang = await whisper.transcribe(
-                audio_np,
-                initial_prompt=session.asr_prompt(title),
-                profile="multi",
-            )
-            if w_text:
-                if lang and lang != own and len(w_text) >= 12:
-                    session.detected_lang = lang
-                return w_text, "whisper", lang
-        except Exception as e:
-            logger.warning(f"WatchWhisperASR fallback error: {e}")
-    return primary_text, "primary", own
-
-
 @dataclass
 class WatchEntry:
     ts: float
@@ -472,7 +265,7 @@ class WatchSession:
     latest_title: str = ""
     spoken_match: str = ""
     is_live: bool = False
-    detected_lang: str = ""
+    spoken: VideoLanguage = field(default_factory=VideoLanguage)
     brief: str = ""
     brief_title: str = ""
     brief_requested_title: str = ""
@@ -498,7 +291,7 @@ class WatchSession:
         self.latest_title = ""
         self.spoken_match = ""
         self.is_live = False
-        self.detected_lang = ""
+        self.spoken = VideoLanguage()
         self.brief = ""
         self.brief_title = ""
         self.brief_requested_title = ""
@@ -589,8 +382,18 @@ class WatchSession:
         self.brief_requested_title = match_label
         return match_label, query
 
+    def language_of(self, app: str, title: str) -> VideoLanguage:
+        """What is known about the language of the video that is on now. A new video begins anew."""
+        elsewhere = app and not _is_media_app(app) and self.latest_app and _is_media_app(self.latest_app)
+        title = "" if elsewhere else _normalize_title(title)
+        if title and _titles_differ(self.spoken.title, title) or title and not self.spoken.title:
+            self.spoken = VideoLanguage(title)
+            if _prefers_swedish_asr(title):
+                self.spoken.expect(SWEDISH)
+        return self.spoken
+
     def asr_prompt(self, title: str = "") -> str:
-        """Builds a short Whisper initial_prompt with video title and player/team names from brief."""
+        """The title of the video and the names from the brief: a recognizer hears them better when it expects them."""
         parts: list[str] = []
         t = language.pattern("video.site").sub("", _normalize_title(title or self.latest_title)).strip()
         if t:
@@ -598,7 +401,7 @@ class WatchSession:
         if self.spoken_match and self.spoken_match.casefold() not in t.casefold():
             parts.append(self.spoken_match[:80])
         if self.brief:
-            # Extract proper names (Latin or capitalized words) from the brief to bias Whisper
+            # Extract proper names (Latin or capitalized words) from the brief to bias it
             names = list(dict.fromkeys(re.findall(r"\b[A-ZА-ЯЁ][a-zа-яёA-Za-z'-]{2,}\b", self.brief)))
             if names:
                 parts.append(", ".join(names[:18]))
@@ -706,7 +509,7 @@ class WatchSession:
         title: str = "",
         now: float | None = None,
         frames: list[dict[str, Any]] | None = None,
-        from_whisper: bool = False,
+        foreign: bool = False,
     ) -> bool:
         """Adds a transcribed audio chunk. Returns True if a video/title switch cleared previous context."""
         t = now if now is not None else time.monotonic()
@@ -729,7 +532,6 @@ class WatchSession:
                 self.recent_hooks.clear()
                 self.spoken_match = ""
                 self.is_live = False
-                self.detected_lang = ""
                 cached_brief = self.brief_cache.get(norm_title.casefold(), "")
                 self.brief = cached_brief
                 self.brief_title = norm_title if cached_brief else ""
@@ -748,7 +550,7 @@ class WatchSession:
             self.latest_image = self.recent_frames[-1].image
         if app and not ignore_non_media_focus:
             self.latest_app = app
-        cleaned = _clean_transcript(transcript, from_whisper=from_whisper)
+        cleaned = _clean_transcript(transcript, foreign=foreign)
         if cleaned:
             entry = WatchEntry(ts=t, app=app or self.latest_app, transcript=cleaned)
             self.entries.append(entry)

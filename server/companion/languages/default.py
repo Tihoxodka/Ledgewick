@@ -111,11 +111,6 @@ def language_of(text: str) -> str:
     return ""
 
 
-def is_foreign_title(title: str) -> bool:
-    """Whether a video with such a title is in another language: then not the usual recognizer listens to it."""
-    return False
-
-
 def is_garbled(heard: str) -> bool:
     """Whether the usual recognizer wrote this down from a speech in another language."""
     return False

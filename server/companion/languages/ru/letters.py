@@ -25,12 +25,6 @@ def language_of(text: str) -> str:
     return "sv" if re.search(r"[åäöÅÄÖ]", text) else "en"
 
 
-def is_foreign_title(title: str) -> bool:
-    """Mostly Latin letters: an English or a Swedish video."""
-    own, foreign = _count(title)
-    return foreign >= 8 and foreign > own * 2
-
-
 _COMMON_EN_WORDS = frozenset({
     "the", "and", "for", "that", "this", "with", "you", "are", "was", "were", "have", "has",
     "from", "not", "but", "what", "all", "can", "just", "like", "one", "out", "now", "here",

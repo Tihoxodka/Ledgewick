@@ -19,7 +19,7 @@ git ls-files -co --exclude-standard server shared packs catalog README.md LICENS
   | COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -cf - -T - 2>/dev/null | ssh "$host" "tar xf - -C $folder/new"
 ssh "$host" "cat > $folder/part.sh" < tools/checks/update_part.sh
 ssh "$host" "mkdir $folder/units $folder/backups $folder/libexec
-for model in silero sherpa-onnx-nemo-ctc-punct-giga-am-v3-russian-2025-12-16; do [ ! -d $models/\$model ] || { mkdir -p $folder/ledgewick-server/server/models; cp -r $models/\$model $folder/ledgewick-server/server/models/; }; done
+for model in silero sherpa-onnx-nemo-ctc-punct-giga-am-v3-russian-2025-12-16 sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28; do [ ! -d $models/\$model ] || { mkdir -p $folder/ledgewick-server/server/models; cp -r $models/\$model $folder/ledgewick-server/server/models/; }; done
 sudo unshare -m sh -c '
   mount --bind $folder/units /etc/systemd/system; mount --bind $folder/backups /var/backups
   [ ! -d /usr/local/libexec ] || mount --bind $folder/libexec /usr/local/libexec
