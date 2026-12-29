@@ -1,7 +1,7 @@
 /** The window of the first start. The answers stay in the fields until the last step, then all go at once. */
 import { type Gender, type Key, LANGUAGES, type Language, t, useGender, useLanguage, useSystem } from '../i18n/index.ts';
 import {
-  bestModel, type Computer, fitOf, type FoundServer, type Installation, PROBLEMS, spaceFor, STAGE_TEXTS, STAGES, type TalkModel,
+  bestModel, type Computer, fitOf, type FoundServer, type Installation, mayStop, type OldServer, type Problem, PROBLEMS, spaceFor, STAGE_TEXTS, stagesOf, type TalkModel,
 } from '../servers.ts';
 import {
   type AppChoices, COUNTRIES, emergencyNumber, listOf, type Model, type ReadyCharacter, readyFor, serverAddress, type ServerAnswers,
@@ -28,6 +28,7 @@ const STEPS = ALL_STEPS.filter(([id]) => id !== 'voice' || window.wording.now.sy
 /** Of the app. The server has to speak it too before the window goes on */
 let { language } = window.wording.now;
 let server: ServerSetup | null = null;
+let old: OldServer | null = null;
 let app: AppChoices;
 let models: Model[] = [];
 let step = 0;
@@ -87,6 +88,8 @@ function write() {
   for (const title of document.querySelectorAll<HTMLElement>('label.field > span:first-child')) title.parentElement!.hidden = !title.textContent;
   greet();
   showServers();
+  showForm();
+  if (shown && view === 'installing') showInstallation(shown);
   showModel();
   showStress();
   showVoices();
@@ -158,7 +161,7 @@ $('#change-language').onclick = () => { tell(''); void matchServer(true); };
 let filledFrom = '';
 
 function fill(start: SetupStart) {
-  ({ server, models } = start);
+  ({ server, models, old } = start);
   app ??= start.app;
   ({ localVoice } = start);
   showApp();
@@ -191,6 +194,11 @@ function showServers() {
     return card;
   }));
   $('#server-code').hidden = !asked;
+  $('#old-server').hidden = !old;
+  if (!old) return;
+  const offer = t('update.offer', { from: old.from || t('update.before'), to: old.to });
+  $('#old-server-text').textContent = old.by === 'app' ? offer : `${offer} ${t(old.by === 'docker' ? 'update.docker' : 'update.hand')}`;
+  $('#update-server').parentElement!.hidden = old.by !== 'app';
 }
 
 async function lookForServers() {
@@ -242,6 +250,8 @@ $('#connect').onclick = () => {
 type View = 'choose-server' | 'new-server' | 'installing';
 let view: View = 'choose-server';
 let there = false;
+/** The new version goes over the server in use */
+let updating = false;
 let talkModel = '';
 
 function showView(next: View) {
@@ -252,15 +262,21 @@ function showView(next: View) {
   show();
 }
 
-async function newServer(elsewhere: boolean) {
-  there = elsewhere;
-  $('#new-server-title').textContent = t(there ? 'install.there' : 'install.here');
+function showForm() {
+  $('#new-server-title').textContent = t(updating ? 'update.title' : there ? 'install.there' : 'install.here');
+  $('#there-lead').textContent = t(updating ? 'update.there.lead' : 'install.there.lead');
+  $('#look').textContent = t(updating ? 'update.start' : 'install.look');
+}
+
+async function newServer(elsewhere: boolean, update = false) {
+  [there, updating] = [elsewhere, update];
+  showForm();
   $('#there').hidden = !there;
   for (const part of document.querySelectorAll<HTMLElement>('[data-elsewhere]')) part.hidden = !there;
   input('computer-password').value = '';
   $('#computer').hidden = true;
   showView('new-server');
-  if (!there) return look();
+  if (!there) return look(true);
   const computers = await setupApi.computers();
   $('#computers').replaceChildren(...computers.map(({ host, title, user }) => {
     const button = el('button', { type: 'button', textContent: title, onclick: () => {
@@ -271,14 +287,36 @@ async function newServer(elsewhere: boolean) {
     button.dataset.value = host;
     return button;
   }));
+  if (!updating || !old) return;
+  const known = computers.find(({ host, address }) => [host, address].includes(old!.host));
+  input('computer-host').value = known?.host ?? old.host;
+  input('computer-user').value = known?.user ?? '';
+  if (known) press($('#computers'), known.host);
+  await look(true); // with a key nothing has to be typed
 }
 
-async function look() {
+/** first: the person has not typed anything yet, so nothing they wrote is wrong */
+async function lookToUpdate(first: boolean): Promise<string> {
+  const password = input('computer-password').value;
+  const looked = there ? await setupApi.lookToUpdate(input('computer-host').value.trim(), input('computer-user').value, password) : await setupApi.lookToUpdate('', '', password);
+  if ('problem' in looked) return t(first && looked.problem === 'login' ? 'update.login' : PROBLEMS[looked.problem]);
+  if (!looked.needsPassword) return '';
+  $('#there').hidden = false;
+  return t('update.sudo');
+}
+
+async function look(first = false) {
   const button = $<HTMLButtonElement>('#look');
   button.disabled = true;
   $('#computer').hidden = true;
   $('#looking').hidden = false;
   tell('');
+  if (updating) {
+    const wrong = await lookToUpdate(first);
+    button.disabled = false;
+    $('#looking').hidden = true;
+    return wrong ? void tell(wrong) : setupApi.update();
+  }
   const address = input('computer-host').value.trim();
   const looked = there ? await setupApi.lookAt(address, input('computer-user').value, input('computer-password').value) : await setupApi.lookAt('', '', input('computer-password').value);
   button.disabled = false;
@@ -326,12 +364,21 @@ function showComputer(computer: Computer, talk: TalkModel[]) {
   }
 }
 
+/** What went wrong. Before the change of versions the old server has not noticed anything, and that is worth saying */
+const whatWrong = (now: Installation, problem: Problem) =>
+  (now.update && mayStop(now) ? `${t(PROBLEMS[problem])} ${t('update.safe')}` : t(PROBLEMS[problem]));
+
+let shown: Installation | undefined;
 function showInstallation(now: Installation) {
+  shown = now;
   if (view !== 'installing') showView('installing');
-  $('#installing-title').textContent = now.computer ? t('install.where.there', { name: now.computer }) : t('install.where.here');
-  const at = STAGES.indexOf(now.stage);
-  $('#stages').replaceChildren(...Object.entries(STAGE_TEXTS).map(([, text], i) => {
-    const row = el('li', { className: i < at ? 'done' : i === at ? (now.running ? 'now' : 'now failed') : '' }, t(text));
+  const { computer: name, update } = now;
+  $('#installing-title').textContent = name ? t(update ? 'update.where.there' : 'install.where.there', { name }) : t(update ? 'update.where.here' : 'install.where.here');
+  $('#install-time').textContent = t(update ? 'update.time' : 'install.time');
+  const stages = stagesOf(now);
+  const at = now.stage === 'done' ? stages.length : stages.indexOf(now.stage);
+  $('#stages').replaceChildren(...stages.map((stage, i) => {
+    const row = el('li', { className: i < at ? 'done' : i === at ? (now.running ? 'now' : 'now failed') : '' }, t(STAGE_TEXTS[stage]));
     if (i === at && now.total) {
       const { model, have, total } = now;
       row.append(el('small', { textContent: model ? t('install.downloaded', { model, have, total }) : `${have} %` }), el('progress', { max: total, value: have }));
@@ -340,16 +387,17 @@ function showInstallation(now: Installation) {
     }
     return row;
   }));
-  $('#install-stop').hidden = !now.running;
+  $('#install-stop').hidden = !now.running || !mayStop(now);
   $('#install-again').hidden = $('#install-leave').hidden = now.running;
   $('#install-lines').textContent = now.lines.join('\n');
   if (now.running) return;
-  if (now.problem) return void tell(t(PROBLEMS[now.problem]));
+  if (now.problem) return void tell(whatWrong(now, now.problem));
   setupApi.forgetInstallation();
   void setupApi.start().then((start) => {
     fill(start);
     showView('choose-server');
     void lookForServers();
+    if (update) return void tell(t('update.done'), true);
     go(1);
     tell(t('install.done'), true);
   });
@@ -366,8 +414,9 @@ $('#install-back').onclick = () => showView('choose-server');
 $('#install-leave').onclick = leaveInstallation;
 $<HTMLFormElement>('#there').onsubmit = (e) => { e.preventDefault(); void look(); };
 $('#install').onclick = () => setupApi.install(talkModel);
-$('#install-again').onclick = () => setupApi.install(talkModel);
-$('#install-stop').onclick = () => { if (confirm(t('install.stop.sure'))) setupApi.stopInstalling(); };
+$('#install-again').onclick = () => { if (shown?.update) setupApi.update(); else setupApi.install(talkModel); };
+$('#install-stop').onclick = () => { if (confirm(t(shown?.update ? 'update.stop.sure' : 'install.stop.sure'))) setupApi.stopInstalling(); };
+$('#update-server').onclick = () => { if (old) void newServer(Boolean(old.host), true); };
 setupApi.onInstallation(showInstallation);
 
 function fillFromServer({ character, person, private_names: names, manner: choices }: ServerSetup) {
@@ -949,5 +998,6 @@ void setupApi.start().then((start) => {
   fill(start);
   showServers();
   if (start.installation) showInstallation(start.installation);
+  else if (location.hash === '#update' && old?.by === 'app') void newServer(Boolean(old.host), true);
   else if (location.hash === '#model' && server?.set_up) go(1);
 });

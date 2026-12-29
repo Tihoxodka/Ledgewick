@@ -1,9 +1,9 @@
-/** Puts the server on this Mac or on another computer: sends the files, runs server/install.sh there and tells how far it is. */
+/** Puts the server on this Mac or on another computer and updates it: sends the files, runs server/install.sh or update.sh there and tells how far it is. */
 import { readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { Language } from '../i18n/index.ts';
 import {
-  type Computer, computerFrom, hear, type Installation, type Problem, sshProblem, type TalkModel, type Target,
+  type Computer, computerFrom, hear, type Installation, mayStop, type Problem, sshProblem, type TalkModel, type Target,
 } from '../servers.ts';
 import { debugLog } from './debug-log.ts';
 import { quoted, type Result, Shell } from './shell.ts';
@@ -25,6 +25,8 @@ export interface InstallerDeps {
   onChange(now: Installation): void;
   /** The server is there: its address with the code. false: it does not answer this Mac */
   connect(address: string): Promise<boolean>;
+  /** Whether the server in use answers this Mac and is as new as the app */
+  updated(): Promise<boolean>;
 }
 
 export class ServerInstaller {
@@ -71,11 +73,11 @@ export class ServerInstaller {
     this.talk = talk;
     this.stopper = new AbortController();
     const { signal } = this.stopper;
-    this.change({ computer: shell.target ? computer.name : '', running: true, stage: 'files', model: '', have: 0, total: 0, lines: [] });
+    this.change({ update: false, computer: shell.target ? computer.name : '', running: true, stage: 'files', model: '', have: 0, total: 0, lines: [] });
     // A server from before the app got its name stays in its folder, with its memory
     const folder = computer.server && this.own ? quoted(dirname(computer.server)) : shell.target ? THERE : HERE;
     try {
-      const sent = await shell.run(`set -e; umask 077; mkdir -p ${folder}; cd ${folder}; rm -rf ${PARTS}; tar -xzf -`, { file: this.deps.bundle, signal });
+      const sent = await shell.run(`set -e; umask 077; mkdir -p ${folder}; cd ${folder}; rm -rf ${PARTS} .update; tar -xzf -`, { file: this.deps.bundle, signal });
       if (sent.code !== 0) return this.end(this.whyNot(sent), sent.errors);
 
       const { password } = this;
@@ -97,11 +99,59 @@ export class ServerInstaller {
     }
   }
 
+  /** Whether the computer that was looked at has a server the app may update. known: the code of the server in use, '' without encryption */
+  whyNotUpdate(known: string): Problem | undefined {
+    const { computer } = this;
+    if (!computer) return 'other';
+    if (computer.problem) return computer.problem;
+    if (!computer.server) return 'not-there';
+    if (!this.own) return 'by-hand';
+    // Another computer than the one we talk with. Its server may stop there and still say its code
+    const code = computer.address.split('#')[1] ?? '';
+    return computer.address && code !== known ? 'other-server' : undefined;
+  }
+
+  get needsPassword(): boolean {
+    return Boolean(this.computer?.needsPassword && !this.password);
+  }
+
+  /** The new version goes beside the old one, and its own update.sh does the rest: see there what happens if it fails */
+  async update(): Promise<void> {
+    const { shell, computer, password } = this;
+    if (!shell || !computer?.server || !this.own || this.now?.running) return;
+    this.stopper = new AbortController();
+    const { signal } = this.stopper;
+    this.change({ update: true, computer: shell.target ? computer.name : '', running: true, stage: 'files', model: '', have: 0, total: 0, lines: [] });
+    const folder = quoted(dirname(computer.server));
+    try {
+      // One that was cut off from its app is still at work, or another Mac has begun
+      const sent = await shell.run(`set -e; umask 077; cd ${folder}
+pid=$(cat .update/pid 2>/dev/null || true)
+if [ -n "$pid" ] && ps -p "$pid" -o args= | grep -q 'update[.]sh'; then echo busy; exit 1; fi
+rm -rf .update; mkdir -p .update/new; cd .update/new; tar -xzf -`, { file: this.deps.bundle, signal });
+      if (sent.code !== 0) return this.end(sent.out.trim() === 'busy' ? 'busy' : this.whyNot(sent), sent.errors);
+      let done = false;
+      const ran = await shell.run(`exec sh ${folder}/.update/new/server/update.sh${password ? ' --password' : ''}`, {
+        text: password ? `${password}\n` : '',
+        signal,
+        onLine: (line) => {
+          if (line === '@step done') done = true; // done is when this Mac sees the new version
+          else this.change(hear(this.now!, line));
+        },
+      });
+      if (!done) return this.end(this.now!.problem ?? (mayStop(this.now!) ? this.whyNot(ran) : 'cut-off'), ran.errors);
+      if (!await this.deps.updated()) return this.end('closed');
+      this.end();
+    } catch (e) {
+      this.end('other', e instanceof Error ? e.message : String(e));
+    }
+  }
+
   stop() {
-    if (!this.now?.running) return;
+    if (!this.now?.running || !mayStop(this.now)) return;
     this.stopper?.abort();
     // The other computer does not notice that ssh has gone until it writes something
-    if (this.shell?.target) void this.shell.run("pkill -f '([l]edgewick|[m]illina)-server/server/(install.sh|.venv/bin/python manage.py)'").catch(() => {});
+    if (this.shell?.target) void this.shell.run("pkill -f '([l]edgewick|[m]illina)-server/([.]update/new/)?server/(install.sh|update.sh|.venv/bin/python manage.py)|manage.py prepare-updat[e]'").catch(() => {});
   }
 
   /** The person has read what went wrong */
@@ -109,6 +159,7 @@ export class ServerInstaller {
     if (!this.now?.running) this.now = undefined;
   }
 
+  /** An update that has come to the change of versions goes on without us */
   close() {
     this.stop();
     this.password = '';
@@ -133,7 +184,7 @@ export class ServerInstaller {
     if (this.stopper?.signal.aborted) problem = 'stopped';
     const lines = [...this.now!.lines, ...errors.split('\n').map((line) => line.trimEnd()).filter(Boolean)];
     if (problem) this.log('install_failed', problem);
-    else debugLog.log('system', 'server_installed', {});
+    else debugLog.log('system', this.now!.update ? 'server_updated' : 'server_installed', {});
     this.change({ ...this.now!, lines, problem, running: false, ...(problem ? {} : { stage: 'done' }) });
     if (problem) return;
     this.password = '';

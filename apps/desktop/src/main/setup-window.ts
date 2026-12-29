@@ -3,12 +3,13 @@ import { BrowserWindow, dialog, ipcMain, net, screen, shell } from 'electron';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { type Gender, isLanguage, type Language, t } from '../i18n/index.ts';
-import { type FoundServer, type KnownComputer, spaceFor, targetOf } from '../servers.ts';
+import { type FoundServer, isOlder, type KnownComputer, type OldServer, type Problem, spaceFor, targetOf } from '../servers.ts';
 import {
   type AlbumState, type AppChoices, type Looked, type Model, modelId, serverAddress, type ServerAnswers, type ServerSetup, type SetupResult, type SetupStart, type VoiceBusy,
   type VoiceMode, type VoiceSource, type VoicesNow, type VoiceWishes,
 } from '../setup';
 import { debugLog } from './debug-log';
+import { isThisMac } from './memory-copies';
 import { ServerInstaller } from './server-installer';
 import { LINUX } from './system';
 import type { VoiceSamples } from './voice-samples';
@@ -41,6 +42,10 @@ export interface SetupWindowDeps {
   language(): Language;
   setLanguage(language: Language): void;
   usualUrl(): string;
+  /** What stands after the # in the address of an encrypted server */
+  serverCode(): string;
+  /** Of the app */
+  version: string;
   choices(): AppChoices;
   models(): Model[];
   localVoice(): Record<Gender, boolean>;
@@ -61,6 +66,8 @@ export interface SetupWindowDeps {
   /** The server has taken the answers */
   onSaved(answers: ServerAnswers, app: AppChoices): Promise<void>;
   onVisibilityChange(open: boolean): void;
+  /** The server is as new as the app again */
+  onUpdated(): void;
 }
 
 export class SetupWindow {
@@ -80,6 +87,7 @@ export class SetupWindow {
       language: () => deps.language(),
       onChange: (now) => { if (this.visible) this.win!.webContents.send('setup:installation', now); },
       connect: (address) => this.meetNew(address),
+      updated: () => this.meetUpdated(),
     });
     ipcMain.handle('setup:find', () => this.deps.findServers());
     ipcMain.handle('setup:computers', () => this.deps.computers());
@@ -87,6 +95,8 @@ export class SetupWindow {
     ipcMain.on('setup:install', (_e, talk: string) => {
       void this.installer.install(this.installer.models().find(({ id }) => id === talk)?.id);
     });
+    ipcMain.handle('setup:look-to-update', (_e, address = '', user = '', password = '') => this.lookToUpdate(address, user, password));
+    ipcMain.on('setup:update', () => void this.installer.update());
     ipcMain.on('setup:stop', () => this.installer.stop());
     ipcMain.on('setup:forget', () => this.installer.forget());
     ipcMain.handle('setup:start', () => this.start());
@@ -229,6 +239,38 @@ export class SetupWindow {
     return false;
   }
 
+  private async meetUpdated(): Promise<boolean> {
+    for (let left = NEW_SERVER_TRIES; left > 0; left--) {
+      const server = await this.ask('/setup').catch(() => null) as ServerSetup | null;
+      if (server && !this.age(server)) {
+        this.deps.onUpdated();
+        return true;
+      }
+      await new Promise((later) => { setTimeout(later, 2000); });
+    }
+    return false;
+  }
+
+  private age({ version = '', installed = 'app' }: ServerSetup, url = this.deps.usualUrl()): OldServer | null {
+    if (!isOlder(version, this.deps.version)) return null;
+    return { from: version, to: this.deps.version, by: installed, host: isThisMac(url) ? '' : new URL(url).hostname };
+  }
+
+  /** The server in use, if it is older than this app. undefined: it does not answer */
+  async oldServer(): Promise<OldServer | null | undefined> {
+    const server = await this.ask('/setup').catch(() => undefined) as ServerSetup | undefined;
+    return server && this.age(server);
+  }
+
+  /** Nothing is changed there, and the app stays with the server it has */
+  private async lookToUpdate(address: string, user: string, password: string): Promise<{ problem: Problem } | { needsPassword: boolean }> {
+    const target = address ? targetOf(address, user, password) : undefined;
+    if (address && !target) return { problem: 'no-host' };
+    const computer = await this.installer.lookAt(target, password);
+    const problem = typeof computer === 'string' ? computer : this.installer.whyNotUpdate(this.deps.serverCode());
+    return problem ? { problem } : { needsPassword: this.installer.needsPassword };
+  }
+
   private async lookAt(address: string, user: string, password: string): Promise<Looked> {
     const target = address ? targetOf(address, user, password) : undefined;
     if (address && !target) return { problem: 'no-host' };
@@ -267,6 +309,7 @@ export class SetupWindow {
     return {
       server,
       address: known ? this.deps.usualUrl() : '',
+      old: server && this.age(server),
       installation: this.installer.now ?? null,
       app: this.deps.choices(),
       models: this.deps.models(),

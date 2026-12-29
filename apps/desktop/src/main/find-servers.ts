@@ -42,9 +42,9 @@ const tailscale = async () => {
 export async function knownComputers(): Promise<KnownComputer[]> {
   const [ssh, tail] = await Promise.all([sshComputers(), tailscale()]);
   return [
-    ...ssh.map(({ name, user }) => ({ host: name, title: name, user })),
+    ...ssh.map(({ name, host, user }) => ({ host: name, title: name, user, address: host })),
     ...tail.filter(({ host, title, system }) => ['linux', 'macOS'].includes(system) && !ssh.some((one) => one.host === host || one.host === title))
-      .map(({ host, title }) => ({ host, title, user: '' })),
+      .map(({ host, title }) => ({ host, title, user: '', address: host })),
   ];
 }
 

@@ -4,6 +4,7 @@ Everything goes to private/, which git ignores: profile.yaml, character/, my_nam
 """
 
 from functools import cache
+import os
 import socket
 import subprocess
 import sys
@@ -15,7 +16,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from . import characters, language, user
 from .characters import OWN, Character
-from .config import PRIVATE, PROFILE, Person, write_private, write_yaml
+from .config import PRIVATE, PROFILE, SERVER, VERSION, Person, write_private, write_yaml
 from .env import use_local_time
 from .long_term_memory import active_facts_count, tell_about
 from .service_context import ServiceContext
@@ -89,6 +90,14 @@ def _computer() -> str:
     return socket.gethostname()
 
 
+def installed() -> str:
+    """Who has put it here: the app may update only its own servers. The names of the folders are those of server-installer.ts"""
+    if os.environ.get("LEDGEWICK_DOCKER"):
+        return "docker"
+    own = SERVER.parent.name in ("ledgewick-server", "millina-server", "Ledgewick Server", "Millina Server")
+    return "app" if own and not (SERVER.parent / ".git").exists() else "hand"
+
+
 def state(character: Character) -> dict:
     """What the window starts with. Before the first time nothing is known about the companion: the person decides."""
     pack, own = language.current().character, characters.has_own()
@@ -99,6 +108,8 @@ def state(character: Character) -> dict:
     return {
         "set_up": is_set_up(),
         "computer": _computer(),
+        "version": VERSION,
+        "installed": installed(),
         "character": hers,
         "person": user.profile.model_dump(),
         "private_names": _private_names(),

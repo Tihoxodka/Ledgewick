@@ -113,8 +113,8 @@ class Catalog(BaseModel):
         ]
 
 
-def load() -> Catalog:
-    return Catalog(**read_yaml(FILE))
+def load(file: Path = FILE) -> Catalog:
+    return Catalog(**read_yaml(file))
 
 
 def _inside(part: dict, whole: dict) -> bool:

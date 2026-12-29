@@ -8,7 +8,8 @@
 
 ## A release
 
-1. Raise `version` in `apps/desktop/package.json` (`npm version --no-git-tag-version 0.2.0` there), commit, push.
+1. Raise `version` in `apps/desktop/package.json` (`npm version --no-git-tag-version 0.2.0` there) and in `server/pyproject.toml` and `server/uv.lock`, commit, push. A test
+   compares them: by this number the app sees that a server is older and offers to update it.
 2. Actions, Build, "Run workflow", tick "A draft of a release". It may be done again for the same version until that is published.
 3. In a quarter of an hour the draft has the `.dmg`, the packages for Linux and `SHA256SUMS`. Try them, correct the text, press "Publish release": only then
    GitHub makes the tag.

@@ -9,11 +9,10 @@
 # Lines that begin with @ are for the app.
 set -eu
 exec 2>&1
-UV=0.14.0
 OLLAMA_TEAM=3MU9H2V9Y9 # who signs Ollama for macOS
 PORT=12393
 server=$(cd "$(dirname "$0")" && pwd) top=$(cd "$(dirname "$0")/.." && pwd)
-tools=$top/tools address=127.0.0.1 client='' password='' models='' work=''
+address=127.0.0.1 client='' password='' models=''
 while [ $# -gt 0 ]; do
   case $1 in
     --everywhere) address=0.0.0.0 ;;
@@ -25,9 +24,8 @@ while [ $# -gt 0 ]; do
   shift
 done
 
-step() { echo "@step $1"; }
-fail() { echo "@problem $1"; echo "$2"; exit 1; }
-get() { curl -fL --retry 3 --connect-timeout 20 --no-progress-meter -o "$2" "$1" || fail no-internet "Could not download $1"; }
+. "$server/common.sh"
+trap forget_password EXIT
 answers() { curl -sk -m 5 -o /dev/null "$1"; }
 wait_for() { # address, seconds
   n=0
@@ -37,40 +35,15 @@ wait_for() { # address, seconds
 # --- What this computer is ---
 
 step system
-[ -z "$password" ] || { IFS= read -r LEDGEWICK_SUDO_PASSWORD || true; export LEDGEWICK_SUDO_PASSWORD; }
-[ "$(id -u)" != 0 ] || fail root "Run it as an ordinary user who may use sudo: the server must not have the rights of root."
-case $(uname -sm) in
-  'Darwin arm64') mac=yes ;;
-  'Linux x86_64' | 'Linux aarch64') mac='' ;;
-  *) fail unsupported "$(uname -sm): only a Mac with Apple Silicon and Linux on a 64-bit processor can do it." ;;
-esac
+known_computer
 if [ ! -d "$server/models" ]; then
   free=$(df -Pk "$top" | awk 'NR == 2 { print int($4 / 1048576) }')
   need=13; [ -z "$mac" ] || need=11 # with the smallest talking model
   case $models in *'--add pictures'*) need=$((need + 25)) ;; esac
   [ "$free" -ge $need ] || fail no-space "$free GB are free, $need are needed."
 fi
+[ -n "$mac" ] || may_use_sudo
 if [ -z "$mac" ]; then
-  [ -d /run/systemd/system ] || fail unsupported "There is no systemd here."
-  sudo=$(command -v sudo) || fail no-sudo "There is no sudo here."
-  if ! sudo -n true 2>/dev/null; then
-    if [ -n "${LEDGEWICK_SUDO_PASSWORD:-}" ]; then
-      # Everything below, the installer of Ollama too, calls this sudo. It asks a script, and the script knows the password only
-      # from the environment
-      work=$(mktemp -d)
-      trap 'rm -rf "$work"' EXIT
-      printf '#!/bin/sh\nprintf "%%s\\n" "$LEDGEWICK_SUDO_PASSWORD"\n' > "$work/ask"
-      printf '#!/bin/sh\nexec %s -A "$@"\n' "$sudo" > "$work/sudo"
-      chmod 700 "$work/ask" "$work/sudo"
-      SUDO_ASKPASS=$work/ask PATH=$work:$PATH
-      export SUDO_ASKPASS PATH
-      sudo true 2>/dev/null || fail wrong-password "sudo does not take this password, or this user may not use it."
-    elif [ -t 0 ]; then
-      sudo true || fail no-sudo "This user may not use sudo."
-    else
-      fail needs-password "sudo asks for a password."
-    fi
-  fi
   missing=''
   for tool in curl openssl zstd; do command -v $tool > /dev/null || missing="$missing $tool"; done
   if [ -n "$missing" ]; then
@@ -87,18 +60,8 @@ fi
 # --- Python and the libraries ---
 
 step libraries
-mkdir -p "$tools"
-if [ "$("$tools/uv" --version 2>/dev/null | cut -d' ' -f2)" != $UV ]; then
-  get https://astral.sh/uv/$UV/install.sh "$tools/uv-install.sh"
-  UV_UNMANAGED_INSTALL=$tools sh "$tools/uv-install.sh" || fail no-tools "uv was not installed."
-  rm -f "$tools/uv-install.sh"
-fi
 cd "$server"
-export UV_PYTHON_INSTALL_DIR="$tools/python" UV_CACHE_DIR="$tools/cache" UV_PYTHON_PREFERENCE=only-managed
-if [ -n "$mac" ] || [ -d .venv/lib/python3.12/site-packages/nvidia ]; then "$tools/uv" sync --frozen --no-dev
-else PATH="$tools:$PATH" sh libraries.sh .venv # without the libraries of NVIDIA. An older installation, the line above, keeps them
-fi || fail no-libraries "The libraries were not installed."
-rm -rf "$tools/cache"
+bring_libraries
 
 # --- Ollama ---
 
@@ -137,6 +100,7 @@ wait_for $OLLAMA 90 || fail no-ollama "Ollama does not answer."
 
 # --- The models, the address, the service ---
 
+cd "$server"
 LEDGEWICK_PROGRESS=1 .venv/bin/python manage.py setup --yes --service --address "$address" $models || fail not-set-up "The server was not set up."
 if [ -z "$mac" ] && [ -n "$client" ] && sudo ufw status 2>/dev/null | grep -q '^Status: active'; then
   sudo ufw allow from "$client" to any port $PORT proto tcp comment 'Ledgewick, the app' || true

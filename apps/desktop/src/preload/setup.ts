@@ -7,6 +7,8 @@ const setupApi: SetupApi = {
   computers: () => ipcRenderer.invoke('setup:computers'),
   lookAt: (...where) => ipcRenderer.invoke('setup:look-at', ...where),
   install: (talk) => ipcRenderer.send('setup:install', talk),
+  lookToUpdate: (...where) => ipcRenderer.invoke('setup:look-to-update', ...where),
+  update: () => ipcRenderer.send('setup:update'),
   stopInstalling: () => ipcRenderer.send('setup:stop'),
   forgetInstallation: () => ipcRenderer.send('setup:forget'),
   onInstallation: (hear) => { ipcRenderer.on('setup:installation', (_e, now) => hear(now)); },

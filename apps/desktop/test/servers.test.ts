@@ -10,7 +10,7 @@ import { ServerInstaller } from '../src/main/server-installer.ts';
 import { quoted, Shell, sshArguments } from '../src/main/shell.ts';
 import {
   type Answer, bestModel, computerFrom, fitOf, groupServers, hear, type Installation, neighbours, PROBLEMS, sshNames, sshProblem, sshTarget,
-  STAGES, tailnet, type TalkModel, targetOf,
+  isOlder, mayStop, STAGES, stagesOf, tailnet, type TalkModel, targetOf,
 } from '../src/servers.ts';
 
 const answer = (host: string, key = host, state: Answer['state'] = 'ready'): Answer =>
@@ -90,7 +90,7 @@ test('which talking model to offer', () => {
 });
 
 test('what the installer says becomes stages, the code never gets into the lines', () => {
-  const start: Installation = { computer: '', running: true, stage: 'files', model: '', have: 0, total: 0, lines: [] };
+  const start: Installation = { update: false, computer: '', running: true, stage: 'files', model: '', have: 0, total: 0, lines: [] };
   const now = ['@step models', '@model Gemma', '@progress 5 of 80 MB', '', 'a line', '@code 10.0.0.5:12393#print.key', `Done: 10.0.0.5:12393#${'a'.repeat(22)}.${'b-_'.repeat(8).slice(0, 22)}`, '@problem no-internet'].reduce(hear, start);
   assert.deepEqual(now, { ...start, stage: 'models', model: 'Gemma', have: 5, total: 80, lines: ['a line'], problem: 'no-internet' });
   assert.equal(hear(now, '@step service').total, 0);
@@ -100,12 +100,12 @@ test('what the installer says becomes stages, the code never gets into the lines
 });
 
 test('the script names only stages and problems the window knows', () => {
-  const script = `${readFileSync('../../server/install.sh', 'utf8')}\n${readFileSync('../../server/manage.py', 'utf8')}`;
+  const script = ['install.sh', 'common.sh', 'update.sh', 'manage.py'].map((name) => readFileSync(`../../server/${name}`, 'utf8')).join('\n');
   const said = (pattern: RegExp) => [...new Set([...script.matchAll(pattern)].map((m) => m[1]))];
-  const steps = said(/(?:^step |tell_app\("step )([a-z]+)/gm);
+  const steps = said(/(?:^ *(?:\[.*\|\| )?step |tell_app\("step )([a-z]+)/gm);
   assert.deepEqual(STAGES.filter((stage) => !steps.includes(stage)), ['files'], 'that one is of the app itself');
   assert.deepEqual(steps.filter((step) => !STAGES.includes(step as never)), []);
-  const problems = said(/\bfail ([a-z]+(?:-[a-z]+)*) "/g);
+  const problems = said(/(?:\bfail |echo "@problem )([a-z]+(?:-[a-z]+)*)"? ?/g);
   assert.ok(problems.length > 9);
   assert.deepEqual(problems.filter((problem) => !(problem in PROBLEMS)), []);
 });
@@ -156,6 +156,7 @@ test('the installation on this computer: files, stages, what went wrong and once
     bundle: join(folder, 'server.tar.gz'), probe: join(folder, 'probe.sh'), catalog: join(folder, 'catalog.json'), language: () => 'en',
     onChange: (now) => { seen.push(now); },
     connect: async (address) => { met.push(address); return reached; },
+    updated: async () => true,
   });
   await installer.install('gemma');
   assert.equal(seen.length, 0, 'nobody has looked at the computer yet');
@@ -180,4 +181,65 @@ test('the installation on this computer: files, stages, what went wrong and once
   assert.ok(installer.own);
   await installer.install();
   assert.equal((await shell.run(`ls ${quoted(older)}/server/private ${quoted(older)}/server/install.sh`)).code, 0);
+});
+
+test('which server is older than the app', () => {
+  for (const [one, other] of [['', '0.1.1'], ['0.1.1', '0.1.2'], ['0.1.9', '0.1.10'], ['0.9.9', '1.0.0'], ['0.1', '0.1.1']]) {
+    assert.ok(isOlder(one, other), `${one} ${other}`);
+    assert.ok(!isOlder(other, one), `${other} ${one}`);
+  }
+  assert.ok(!isOlder('0.1.1', '0.1.1'));
+  assert.ok(!stagesOf({ update: false }).includes('switch') && !stagesOf({ update: true }).includes('ollama'));
+  assert.deepEqual((['libraries', 'models', 'switch', 'start'] as const).map((stage) => mayStop({ update: true, stage })), [true, true, false, false]);
+});
+
+test('the update: only of a server of the app, and what the window hears', async (t: TestContext) => {
+  const folder = mkdtempSync(join(tmpdir(), 'ledgewick-test-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const shell = new Shell();
+  const top = join(folder, 'it\'s', 'ledgewick-server');
+  const script = (text: string) => shell.run(`cd ${quoted(folder)} && mkdir -p pack/server && cat > pack/server/update.sh && tar -czf server.tar.gz -C pack .`, { text });
+  const probe = (server: string, more = '') => writeFileSync(join(folder, 'probe.sh'), `cat <<'E'\nkind=Linux x86_64\nname=brain\nuser=1000\nserver=${server}\n${more}\nE\n`);
+  await shell.run(`mkdir -p ${quoted(top)}/server/private && echo mine > ${quoted(top)}/server/private/x`);
+  writeFileSync(join(folder, 'catalog.json'), '[]');
+  let asNew = true;
+  const seen: Installation[] = [];
+  const installer = new ServerInstaller({
+    bundle: join(folder, 'server.tar.gz'), probe: join(folder, 'probe.sh'), catalog: join(folder, 'catalog.json'), language: () => 'en',
+    onChange: (now) => { seen.push(now); }, connect: async () => false, updated: async () => asNew,
+  });
+  const why = async (known = '') => { await installer.lookAt(); return installer.whyNotUpdate(known); };
+  probe('');
+  assert.equal(await why(), 'not-there', 'Docker, for example');
+  probe('/srv/companion/server');
+  assert.equal(await why(), 'by-hand');
+  await installer.update();
+  assert.equal(seen.length, 0, 'even if somebody asks for it');
+  probe(`${top}/server`, 'address=10.0.0.5:12393#print.key');
+  assert.deepEqual([await why('print.key'), await why('other.key'), await why()], [undefined, 'other-server', 'other-server']);
+  probe(`${top}/server`, 'user=0');
+  assert.equal(await why(), 'root');
+
+  probe(`${top}/server`, 'sudo=password');
+  assert.equal(await why(), undefined);
+  assert.ok(installer.needsPassword);
+  await installer.lookAt(undefined, 'top secret');
+  assert.ok(!installer.needsPassword);
+  await script('read p; echo "@step system"; echo "$1 ${#p} $(cat "$(dirname "$0")/../../../server/private/x")"; echo "@step switch"; echo "@step start"; echo "@step done"\n');
+  await installer.update();
+  assert.deepEqual([installer.now!.stage, installer.now!.problem, installer.now!.lines], ['done', undefined, ['--password 10 mine']]);
+  assert.deepEqual([...new Set(seen.map(({ stage }) => stage))], ['files', 'system', 'switch', 'start', 'done']);
+
+  const again = async (text: string) => { await script(text); await installer.lookAt(); await installer.update(); return installer.now!.problem; };
+  asNew = false;
+  assert.equal(await again('echo "@step done"\n'), 'closed');
+  assert.equal(await again('echo "@step switch"; echo "@problem rolled-back"; exit 1\n'), 'rolled-back');
+  assert.equal(await again('echo "@step switch"; exit 255\n'), 'cut-off', 'it goes on there');
+  assert.equal(await again('echo "@step models"; exit 1\n'), 'other');
+
+  // Another one is at work: its files are not touched
+  const other = shell.run(`mkdir -p ${quoted(top)}/.update; cd ${quoted(top)}/.update; echo 'sleep 3; :' > update.sh; sh update.sh & echo $! > pid; wait`);
+  await new Promise((done) => { setTimeout(done, 300); });
+  assert.equal(await again('echo "@step done"\n'), 'busy');
+  await other;
 });

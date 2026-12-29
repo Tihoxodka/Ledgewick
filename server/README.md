@@ -47,6 +47,27 @@ Ollama gives a model a short context on a card with less than 24 GB, 4096 tokens
 a word. The server notices that and makes the model a second name with 32768 (`llm_config.context`); it takes no place on the disk. If
 the model then no longer fits into the video memory as a whole, `doctor` says so.
 
+## Updating
+
+The app sees that its server is older than itself, says so once and has "Update the server…" in its menu and in the window of the first start. It sends the
+files of its own version, and `update.sh` does the rest on the computer of the server:
+
+1. While the old version works, the new one downloads the libraries and the models it needs and reads the settings of the person. If something is wrong, the
+   old version has not noticed anything.
+2. The service stops. The memory, `private` and `conf.yaml` are copied, the files change places, the new version starts.
+3. If it does not answer within four minutes, everything goes back: the files, the libraries, the service, and the memory from the copy. From step 2 on it does
+   not need the app: a lost connection does not stop it in the middle.
+
+The memory, the settings, the voices, the models, your own characters and languages stay. A copy from before the update is kept for 7 days beside the nightly ones,
+`manage.py restore` lists it. If you have changed files of the server itself, `conf.default.yaml` for example, they are replaced: your own settings belong into `conf.yaml`.
+
+The app updates only what it has installed: the folders `~/ledgewick-server` and `~/Library/Application Support/Ledgewick Server` with their service. Others:
+
+- **Docker.** Take the files of the new version (`git pull`, or the archive of the release) and run the same `docker compose ... up -d --build` as for the installation. The
+  volume keeps everything that is yours. There is no way back by itself: for the version before, build from its files. If you start the container from the published image, pull the new one.
+- **By hand, from a copy of the repository.** `git pull`, then what you installed it with: `sh server/install.sh` with the same options, or `libraries.sh`, `manage.py setup` and a restart
+  of the service. Make a copy of the memory first: `python service/backup.py . <folder>`.
+
 ## In Docker
 
 Another way to install it, beside the script and not instead of it: for Linux with Docker and, for an NVIDIA card, the

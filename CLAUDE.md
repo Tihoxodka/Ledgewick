@@ -33,12 +33,13 @@ what must not be touched; git ignores it. Plans, decisions and notes about someb
 | **every request to the model and every answer of the server is the same as before** | `tools/checks/same-requests.sh [commit] [character ...]` | 30 s |
 | nothing in the server asks for Russian: the same talk in a made-up language | `tools/checks/second-language.sh` | 30 s |
 | an installation of the server from nothing, as a new person does it | `tools/checks/install.sh` | 1 to 7 min |
+| **an update of the server by the app**, from the last release, and eight that fail: nothing of the person is lost | `tools/checks/update.sh [commit]` | 2 min |
 | a real talk: text, speech, a tool of the Mac, incognito, the lesson | `tools/checks/talk.sh [character] [language]` | 1 min |
 | what she makes of made-up messages and letters, and of the answers to her question, by the real model | `tools/checks/news.sh [times]` | 40 s |
 | real pictures in a talk, 21 GB of models; look at them yourself | `tools/checks/pictures.sh [folder for them]` | 3 min |
 | the Docker image of the server, on this computer with Docker, without a video card | `tools/checks/docker.sh [image] [language]` | 5 min |
 
-The first seven `.sh` checks work in temporary folders on the server, next to the running one and without touching it. They need
+The first eight `.sh` checks work in temporary folders on the server, next to the running one and without touching it. They need
 `LEDGEWICK_SSH_HOST` and, if the server is not in `/srv/companion`, `LEDGEWICK_PYTHON`. They do not depend on each other: run
 them at the same time, except `pictures.sh`, which takes the video card for itself. The talk in English needs its models: `LEDGEWICK_MODELS` is a folder with them. Not covered by any of
 them: the window of the app, videos watched together, the voice on the Mac.

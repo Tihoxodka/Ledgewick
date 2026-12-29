@@ -416,3 +416,63 @@ def test_a_copy_is_put_back():
         os.utime(before, (0, 0))
         backup.back_up(server, copies)
         assert then.exists() and not before.exists()
+
+
+def test_the_version_is_that_of_the_app():
+    """By it the app sees that a server is older. A release raises all three, see docs/RELEASES.md."""
+    lock = (config.SERVER / "uv.lock").read_text("utf8")
+    assert re.search(r'name = "companion-server"\nversion = "([^"]+)"', lock)[1] == config.VERSION
+    package = config.SERVER.parent / "apps" / "desktop" / "package.json"
+    if package.exists():
+        assert json.loads(package.read_text("utf8"))["version"] == config.VERSION
+
+
+def test_who_installed_the_server():
+    from companion import setup
+
+    with tempfile.TemporaryDirectory() as tmp:
+        for name, who in (("ledgewick-server", "app"), ("Ledgewick Server", "app"), ("companion", "hand")):
+            with patch.object(setup, "SERVER", Path(tmp) / name / "server"), patch.dict(os.environ):
+                os.environ.pop("LEDGEWICK_DOCKER", None)
+                assert setup.installed() == who
+                os.environ["LEDGEWICK_DOCKER"] = "1"
+                assert setup.installed() == "docker"
+        (Path(tmp) / "ledgewick-server" / ".git").mkdir(parents=True)
+        with patch.object(setup, "SERVER", Path(tmp) / "ledgewick-server" / "server"):
+            assert setup.installed() == "hand", "somebody's own copy of the repository"
+
+
+def test_an_update_keeps_what_the_person_has_chosen():
+    own = {"llm_config": {"model": "somebody/else:7b"}, "asr_config": {"num_threads": 2}}
+    brought = []
+    with tempfile.TemporaryDirectory() as tmp:
+        settings, before = Path(tmp) / "conf.yaml", Path(tmp) / "before"
+        config.write_yaml(settings, own)
+        (before / "catalog").mkdir(parents=True)
+        (before / "catalog" / "models.yaml").write_text(catalog.FILE.read_text("utf8"), "utf8")
+        lesson = {m.id for m in catalog.load().of("lesson")}
+        with patch.multiple(manage, SETTINGS=settings, bring=lambda model, _: brought.append(model.id), print=lambda *a, **k: None,
+                            video_memory=lambda: (12.0, 0.0), card_name=lambda: "A card", create=True), \
+             patch.object(config, "SETTINGS", settings), patch.object(config, "PRIVATE", Path(tmp)), \
+             patch.object(catalog, "in_ollama", lambda *_: set()), \
+             patch.object(catalog.Model, "installed", lambda self, _: self.role == "lesson"):
+            asked = manage.for_update(before)
+            assert asked.add == ["lesson"], "what was there is brought up to date, new additions are not"
+            manage.choose_models(asked)
+            assert not {"gemma4-12b", "gemma4-e4b"} & {*brought}, "a model that is not in the catalogue stays"
+            assert lesson <= {*brought} and "gigaam-v3" in brought
+            assert read_yaml(settings) == own
+            assert manage.for_update(Path(tmp) / "nothing").add == ["lesson"], "the old catalogue cannot be read"
+
+
+def test_what_an_update_leaves_is_deleted_in_time():
+    with tempfile.TemporaryDirectory() as folder:
+        top, copies = Path(folder) / "top", Path(folder) / "copies"
+        for path in (top / "server" / "memory", top / ".update" / "data", copies):
+            path.mkdir(parents=True)
+        made = backup.back_up(top / "server", copies, f"{backup.UPDATE}2026-12-24-101010")
+        assert made.exists() and (top / ".update").exists()
+        for path in (made, top / ".update"):
+            os.utime(path, (time.time() - (backup.KEEP + 1) * 86400,) * 2)
+        backup.back_up(top / "server", copies)
+        assert not made.exists() and not (top / ".update").exists()

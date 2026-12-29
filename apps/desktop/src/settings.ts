@@ -343,6 +343,8 @@ export interface Settings {
   debugBounds: ChatBounds | null;
   /** The window of the first start has been filled in */
   welcomed: boolean;
+  /** The version of the app that has said that the server is older: it says so once */
+  toldOldServer: string;
 }
 
 export const defaults: Settings = {
@@ -381,6 +383,7 @@ export const defaults: Settings = {
   debugMode: false,
   debugBounds: null,
   welcomed: false,
+  toldOldServer: '',
 };
 
 export interface Screenshot {

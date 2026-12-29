@@ -6,6 +6,8 @@
   python manage.py use <id>   download a model and switch to it
   python manage.py restore    put back the memory, the profile and the settings from a copy of the night, see `restore --help`
   python manage.py code       what to paste into the app when the connection is encrypted
+
+update.sh calls three more by itself: prepare-update, finish-update, answers.
 """
 
 import argparse
@@ -23,13 +25,14 @@ import subprocess
 import sys
 import tempfile
 import time
+from types import SimpleNamespace
 from xml.sax.saxutils import escape
 
 import httpx
 
 from companion import catalog, nvidia_libraries
 from companion.characters import has_own, load_character
-from companion.config import COPIES, PRIVATE, PROFILE, SERVER, SETTINGS, deep_merge, in_language, load_config, read_yaml, write_yaml
+from companion.config import COPIES, PRIVATE, PROFILE, SERVER, SETTINGS, VERSION, deep_merge, in_language, load_config, read_yaml, write_yaml
 from companion.language import available
 from companion.languages import rules_of
 from companion.gpu_clocks import card_name
@@ -162,7 +165,8 @@ def bring(model: catalog.Model, here: set[str]) -> None:
     print()
 
 
-def choose_models(args) -> None:
+def wanted_models(args) -> tuple[list[catalog.Model], set[str], str]:
+    """Those to use, those Ollama has, and the language of the talk."""
     models, here = catalog.load(), catalog.in_ollama()
     if here is None:
         raise SystemExit("Ollama does not answer. Install it (https://ollama.com/download), start it and run this again.")
@@ -182,6 +186,8 @@ def choose_models(args) -> None:
         if own:  # chosen now or before
             wanted += own
             continue
+        if getattr(args, "update", False) and any(names(chosen_before, m.settings) for m in models.of(role)):
+            continue  # the person's own choice, not in the catalogue
         fits = models.best(role, total or 0, talk)
         if not about.needed:
             size = sum(m.disk_gb for m in models.of(role) if not m.installed(here))
@@ -197,13 +203,24 @@ def choose_models(args) -> None:
             choices = "\n".join(f"    {m.id}: {m.title}, {m.video_gb:.0f} GB{f'. {m.note}' if m.note else ''}" for m in models.of(role))
             picked = ask(f"{choices}\n  Which one?", tested.id, args.yes)
             wanted += [next((m for m in models.of(role) if m.id == picked), tested)]
+    return wanted, here, talk
+
+
+def choose_models(args) -> None:
+    wanted, here, talk = wanted_models(args)
     print("\nModels:")
-    tell_app("step models")
+    if not getattr(args, "update", False):  # there it was before the server stopped
+        tell_app("step models")
     for model in wanted:
         bring(model, here)
         # What the default settings say already is not repeated
         if model.settings and not model.used(load_config().model_dump()):
             choose(model, talk)
+
+
+def names(settings: dict, part: dict) -> bool:
+    """Whether the settings say anything about what this part is about."""
+    return any(key in settings and (names(settings[key] or {}, value) if isinstance(value, dict) else True) for key, value in part.items())
 
 
 def bring_nvidia_libraries(yes: bool) -> None:
@@ -406,6 +423,72 @@ def sudo(*command) -> None:
     subprocess.run([*(["sudo"] if os.getuid() and not MAC else []), *map(str, command)], check=True)
 
 
+# --- An update, see update.sh ---
+
+
+def for_update(before: Path) -> SimpleNamespace:
+    """What setup is asked for. before: the folder with the files of the version that was here. The additions it had are brought up to date
+    as well, new ones are not offered: nobody is there to answer."""
+    here = catalog.in_ollama() or set()
+    try:
+        old = catalog.load(before / "catalog" / "models.yaml")
+    except (OSError, ValueError):
+        old = catalog.load()
+    added = [role for role, about in old.roles.items() if not about.needed and all(m.installed(here) for m in old.of(role))]
+    return SimpleNamespace(yes=True, update=True, talk="", add=added, service=True)
+
+
+def prepare_update(before: Path) -> None:
+    """Runs from the folder of the new version while the old one works: only downloads, no setting is changed. Whatever would keep the new
+    version from starting has to be found here."""
+    from companion import server  # noqa: F401  with all its libraries
+
+    config = load_config()
+    load_character(talk=config.person.language)
+    wanted, here, _ = wanted_models(for_update(before))
+    tell_app("step models")
+    for model in wanted:
+        bring(model, here)
+    if nvidia_libraries.FOLDER.exists():  # whoever has refused them is not asked again
+        bring_nvidia_libraries(True)
+
+
+def finish_update(before: Path) -> None:
+    """The files are in their places and the server is stopped."""
+    asked = for_update(before)
+    choose_models(asked)
+    try:
+        backup.back_up(SERVER, COPIES, f"{backup.UPDATE}{datetime.now():%Y-%m-%d-%H%M%S}", even_broken=True)
+    except OSError as e:
+        print(f"No copy of the memory was made, the nightly ones stay: {e}")
+    tell_app("step service")
+    install_service(asked)
+
+
+def answers(seconds: int, any_version: bool) -> int:
+    """Waits until the server answers, and this very version of it."""
+    until, said = time.monotonic() + seconds, "nothing"
+    while time.monotonic() < until:
+        try:  # the settings too: it may be writing them
+            address, known = _own_address(load_config().system_config)
+            version = httpx.get(address, timeout=10, trust_env=False, **known).raise_for_status().json().get("version", "")
+            if any_version or version == VERSION:
+                return 0
+            said = f"version {version or 'without a number'}"
+        except (httpx.HTTPError, OSError, ValueError) as e:
+            said = type(e).__name__
+        time.sleep(1)
+    print(f"The server does not answer as it should: {said}. What it says: {f'{SERVER}/logs/service.log' if MAC else 'journalctl -u ledgewick -n 50'}")
+    return 1
+
+
+def _own_address(system, host: str = "") -> tuple[str, dict]:
+    """Where this computer itself asks its server, and what it needs for that."""
+    known = Pairing().for_asking() if system.encrypted and Pairing().certificate.exists() else {}
+    host = host or ("127.0.0.1" if system.host == EVERYWHERE else system.host)
+    return f"{'https' if system.encrypted else 'http'}://{host}:{system.port}/setup", known
+
+
 # --- The doctor ---
 
 
@@ -479,10 +562,9 @@ def doctor() -> int:
 
     print("The server")
     system = config.system_config
-    known = Pairing().for_asking() if system.encrypted and Pairing().certificate.exists() else {}
     for host in dict.fromkeys(["127.0.0.1" if system.host == EVERYWHERE else system.host, *system.listen_also]):
         try:
-            address = f"{'https' if system.encrypted else 'http'}://{host}:{system.port}/setup"
+            address, known = _own_address(system, host)
             code = httpx.get(address, timeout=10, trust_env=False, **known).status_code
             see.check(code == 200, f"answers on {host}:{system.port}", f"refuses on {host}:{system.port}: {code}", "see allowed_clients and allowed_hosts")
         except httpx.HTTPError as e:
@@ -630,6 +712,11 @@ def main() -> int:
     r.add_argument("copy", nargs="?", default="", metavar="NAME", help="a day like 2026-12-24")
     r.add_argument("--yes", action="store_true", help="ask nothing")
     commands.add_parser("code")
+    for name in ("prepare-update", "finish-update"):
+        commands.add_parser(name).add_argument("before", type=Path)
+    a = commands.add_parser("answers")
+    a.add_argument("seconds", type=int)
+    a.add_argument("--any-version", action="store_true")
     args = parser.parse_args()
     if args.command != "doctor" and not os.getuid():
         raise SystemExit("Run it as an ordinary user: the server must not have the rights of root. It asks for sudo itself.")
@@ -648,6 +735,12 @@ def main() -> int:
             return restore(args.copy, args.yes)
         case "code":
             print(app_address())
+        case "prepare-update":
+            prepare_update(args.before)
+        case "finish-update":
+            finish_update(args.before)
+        case "answers":
+            return answers(args.seconds, args.any_version)
     return 0
 
 

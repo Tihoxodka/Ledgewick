@@ -647,6 +647,10 @@
               <progress id="language-progress" hidden></progress>
               <div class="row"><button class="btn main" id="change-language" data-text="setup.language.change"></button></div>
             </div>
+            <div class="box" id="old-server" hidden>
+              <p id="old-server-text"></p>
+              <div class="row"><button class="btn main" id="update-server" data-text="update.start"></button></div>
+            </div>
             <details>
               <summary data-text="setup.server.by-hand"></summary>
               <div class="row">
@@ -667,7 +671,7 @@
             <button class="btn small" id="install-back" data-text="install.back"></button>
             <h2 id="new-server-title"></h2>
             <form id="there" hidden>
-              <p data-elsewhere data-text="install.there.lead"></p>
+              <p data-elsewhere id="there-lead"></p>
               <div class="segments same" id="computers" data-elsewhere></div>
               <label class="field" data-elsewhere><span data-text="install.computer"></span><input id="computer-host" spellcheck="false" autocomplete="off" placeholder="192.168.1.5" /></label>
               <div class="pair">
@@ -675,7 +679,7 @@
                 <label class="field"><span data-text="install.password"></span><input id="computer-password" type="password" autocomplete="off" /></label>
               </div>
               <span class="hint" style="margin: -8px 0 14px" data-elsewhere data-text="install.password.hint"></span>
-              <button class="btn" id="look" data-text="install.look"></button>
+              <button class="btn" id="look"></button>
             </form>
             <p id="looking" style="margin-top: 14px" hidden data-text="install.looking"></p>
             <div id="computer" style="margin-top: 14px" hidden>
@@ -688,7 +692,7 @@
 
           <div id="installing" hidden>
             <h2 id="installing-title"></h2>
-            <p data-text="install.time"></p>
+            <p id="install-time"></p>
             <ol class="stages" id="stages"></ol>
             <div class="row">
               <button class="btn" id="install-stop" data-text="install.stop"></button>

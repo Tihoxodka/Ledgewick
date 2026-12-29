@@ -44,6 +44,7 @@ import { when } from './mac-questions';
 import { isThisMac, MemoryCopies } from './memory-copies';
 import { READY_MODELS, takeReadyModel } from './ready-model';
 import { Pictures } from './pictures';
+import type { OldServer } from '../servers';
 import { SetupWindow } from './setup-window';
 import { loadSettings, saveSettings } from './settings-store';
 import { cameFromOldName, moveOldData, OLD_NAME } from './old-name';
@@ -85,6 +86,8 @@ let busyShortcuts: string[] = [];
 /** What the server said when it connected */
 let serverSpeaks: ServerSpeaks = { lesson: true };
 let sessionIncognito = false;
+/** The server in use, if it is older than this app */
+let oldServer: OldServer | null = null;
 let sessionWear: Wear | null = null;
 /** The model incognito was started with */
 let sessionModel: string | null = null;
@@ -714,6 +717,24 @@ async function offerPortrait() {
   if (response === 0) setupWin?.show('model');
 }
 
+/** After every connection: the person may have a new app and still the old server. It is said once for a version, the menu keeps it */
+async function checkServerVersion() {
+  const old = await setupWin?.oldServer();
+  if (old === undefined) return;
+  oldServer = old;
+  refreshMenus();
+  if (!old || !settings.welcomed || setupWin?.visible || settings.toldOldServer === old.to) return;
+  save({ toldOldServer: old.to });
+  const { response } = await dialog.showMessageBox({
+    message: t('update.title'),
+    detail: t('update.offer', { from: old.from || t('update.before'), to: old.to }),
+    buttons: [t('update.open'), t('portrait.offer.no')],
+    defaultId: 0,
+    cancelId: 1,
+  });
+  if (response === 0) setupWin?.show('update');
+}
+
 const SHOTS_MS = 10_000;
 
 /** She as the talking model sees her to describe her. Never the look of incognito */
@@ -927,6 +948,7 @@ function menuItems() {
       ],
     },
     { label: t('menu.setup'), click: () => setupWin?.show() },
+    ...(oldServer ? [{ label: t('update.open'), click: () => setupWin?.show('update') }] : []),
     { label: t('menu.memory'), click: openMemory },
     ...(lastCopy ? [{ label: t('menu.copy', { day: when(lastCopy) }), click: () => shell.showItemInFolder(userFile('copies', `ledgewick-${lastCopy}.tar.gz`)) }] : []),
     { label: t('menu.pictures'), visible: existsSync(userFile('pictures')), click: () => void shell.openPath(userFile('pictures')) },
@@ -1349,6 +1371,7 @@ if (onlyOne) app.whenReady().then(() => {
     followServer();
     if (settings.hearing === 'mac') void ears.use();
     takeCopy();
+    void checkServerVersion();
   });
   ipcMain.on('not-set-up', () => {
     if (setupOffered) return;
@@ -1424,6 +1447,12 @@ if (onlyOne) app.whenReady().then(() => {
     language: () => settings.language,
     setLanguage: (language) => update({ language }),
     usualUrl: () => settings.wsUrl,
+    serverCode: () => settings.serverCode,
+    version: app.getVersion(),
+    onUpdated: () => {
+      oldServer = null;
+      refreshMenus();
+    },
     choices: setupChoices,
     models: () => [usualModelFile()].filter((path) => path !== null)
       .map((path) => ({ name: basename(path, '.vrm'), megabytes: Math.round(statSync(path).size / 1e6) })),

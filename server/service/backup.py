@@ -17,6 +17,7 @@ import tempfile
 
 KEEP = 7
 BEFORE = "before-restore-"
+UPDATE = "before-update-"
 
 
 def copy_database(source: Path, target: Path) -> None:
@@ -58,9 +59,14 @@ def back_up(server: Path, copies: Path, name: str = "", even_broken: bool = Fals
     # The names carry the date, so the order of names is the order of days
     for old in sorted(copies.glob("ledgewick-????-??-??.tar.gz"))[:-KEEP]:
         old.unlink()
-    for old in copies.glob(f"{BEFORE}*.tar.gz"):
-        if datetime.fromtimestamp(old.stat().st_mtime) < datetime.now() - timedelta(days=KEEP):
+    late = datetime.now() - timedelta(days=KEEP)
+    for old in (*copies.glob(f"{BEFORE}*.tar.gz"), *copies.glob(f"{UPDATE}*.tar.gz")):
+        if datetime.fromtimestamp(old.stat().st_mtime) < late:
             old.unlink()
+    # What an update has left that was cut off, by a power cut for example: there is a copy of the memory in it
+    left = server.parent / ".update"
+    if left.exists() and datetime.fromtimestamp(left.stat().st_mtime) < late:
+        shutil.rmtree(left, ignore_errors=True)
     return done
 
 

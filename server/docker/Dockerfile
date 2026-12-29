@@ -25,6 +25,7 @@ RUN useradd --create-home --uid 10001 --user-group ledgewick \
   && install -d -o ledgewick -g ledgewick -m 700 /data /data/companion /data/companion/server /data/copies \
   && ln -s /data/copies /var/backups/ledgewick
 ENV PATH=/opt/venv/bin:$PATH \
+  LEDGEWICK_DOCKER=1 \
   PYTHONUTF8=1 \
   PYTHONDONTWRITEBYTECODE=1 \
   LD_LIBRARY_PATH=/data/companion/server/cache/nvidia-libraries/nvidia/cublas/lib:/data/companion/server/cache/nvidia-libraries/nvidia/cudnn/lib \

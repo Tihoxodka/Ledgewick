@@ -1,5 +1,5 @@
 /** The window of the first start: what it asks, and the small rules behind its fields. The server keeps the answers. */
-import type { Computer, FoundServer, Installation, KnownComputer, Problem, TalkModel } from './servers.ts';
+import type { Computer, FoundServer, Installation, InstalledBy, KnownComputer, OldServer, Problem, TalkModel } from './servers.ts';
 import { type Gender, inGender, type Language } from './i18n/index.ts';
 import type { ConfirmMode, SearchProvider, Settings, TalkMode, VoiceEngine } from './settings.ts';
 
@@ -52,6 +52,9 @@ export interface MannerChoice { id: string; title: string; options: { id: string
 /** What the server knows already */
 export interface ServerSetup {
   set_up: boolean;
+  /** Both are missing in 0.1.1 and older */
+  version?: string;
+  installed?: InstalledBy;
   character: CharacterAnswers;
   person: Person;
   private_names: string[];
@@ -82,6 +85,8 @@ export interface SetupStart {
   server: ServerSetup | null;
   /** Its usual address, the one that can be changed. '' at the first start */
   address: string;
+  /** The server is older than the app */
+  old: OldServer | null;
   /** What this window has begun to install, it goes on without the window */
   installation: Installation | null;
   app: AppChoices;
@@ -166,6 +171,10 @@ export interface SetupApi {
   /** Without an address: this Mac */
   lookAt(address?: string, user?: string, password?: string): Promise<Looked>;
   install(talk: string): void;
+  /** The computer of the old server, without an address this one. needsPassword: it cannot be updated without */
+  lookToUpdate(address?: string, user?: string, password?: string): Promise<{ problem: Problem } | { needsPassword: boolean }>;
+  /** The server on the computer that was looked at last */
+  update(): void;
   stopInstalling(): void;
   /** What went wrong has been read */
   forgetInstallation(): void;

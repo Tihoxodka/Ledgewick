@@ -62,7 +62,7 @@ export function sshTarget(said: string): { host: string; user: string } {
 // --- Another computer ---
 
 /** One to offer for an installation. user: '' if we do not know */
-export interface KnownComputer extends Candidate { user: string }
+export interface KnownComputer extends Candidate { user: string; /** The host may be a name of ~/.ssh/config, this is what stands behind it */ address: string }
 
 export interface Target { host: string; user: string; port: string; password: string }
 
@@ -76,7 +76,10 @@ export function targetOf(typed: string, user: string, password: string): Target 
 export type Problem =
   | 'no-host' | 'no-ssh' | 'unreachable' | 'login' | 'host-changed' | 'root' | 'unsupported' | 'no-space' | 'no-sudo' | 'needs-password'
   | 'wrong-password' | 'no-tools' | 'no-internet' | 'no-libraries' | 'no-ollama' | 'not-set-up' | 'not-started' | 'closed' | 'silent'
-  | 'stopped' | 'other';
+  | 'stopped' | 'other' | UpdateProblem;
+
+/** Only of an update. rolled-back: the version before works again */
+type UpdateProblem = 'not-there' | 'by-hand' | 'other-server' | 'busy' | 'cut-off' | 'rolled-back' | 'not-rolled-back';
 
 export const PROBLEMS: Record<Problem, Key> = {
   'no-host': 'install.problem.no-host',
@@ -100,6 +103,13 @@ export const PROBLEMS: Record<Problem, Key> = {
   silent: 'install.problem.silent', // a server of somebody else's folder that does not answer
   stopped: 'install.problem.stopped',
   other: 'install.problem.other',
+  'not-there': 'update.problem.not-there',
+  'by-hand': 'update.problem.by-hand',
+  'other-server': 'update.problem.other-server',
+  busy: 'update.problem.busy',
+  'cut-off': 'update.problem.cut-off', // the connection was lost after the server had stopped: it goes on without us
+  'rolled-back': 'update.problem.rolled-back',
+  'not-rolled-back': 'update.problem.not-rolled-back',
 };
 
 /** Why ssh did not get in, from what it says itself */
@@ -174,7 +184,7 @@ export const spaceFor = (model: TalkModel, { system }: Computer) => Math.ceil(mo
 
 // --- The installation ---
 
-export const STAGES = ['files', 'system', 'libraries', 'ollama', 'models', 'service', 'start', 'done'] as const;
+export const STAGES = ['files', 'system', 'libraries', 'ollama', 'models', 'switch', 'service', 'start', 'done'] as const;
 export type Stage = typeof STAGES[number];
 
 /** What the person reads about each. The last one is said apart */
@@ -184,11 +194,21 @@ export const STAGE_TEXTS: Record<Exclude<Stage, 'done'>, Key> = {
   libraries: 'install.stage.libraries',
   ollama: 'install.stage.ollama',
   models: 'install.stage.models',
+  switch: 'update.stage.switch',
   service: 'install.stage.service',
   start: 'install.stage.start',
 };
 
+/** Those a person sees. An update brings no Ollama, an installation has no version before it */
+export const stagesOf = ({ update }: Pick<Installation, 'update'>): Exclude<Stage, 'done'>[] =>
+  STAGES.filter((stage) => stage !== 'done' && stage !== (update ? 'ollama' : 'switch')) as Exclude<Stage, 'done'>[];
+
+/** Until then the server works as before and an update may be stopped, after that it has to come to an end */
+export const mayStop = ({ update, stage }: Pick<Installation, 'update' | 'stage'>) => !update || STAGES.indexOf(stage) < STAGES.indexOf('switch');
+
 export interface Installation {
+  /** A newer version over one that is there */
+  update: boolean;
   /** '' is this Mac */
   computer: string;
   running: boolean;
@@ -220,4 +240,28 @@ export function hear(now: Installation, line: string): Installation {
   const share = /^[#=\s-]*(\d+)\.\d%$/.exec(line)?.[1]; // curl in the installer of Ollama draws a line
   if (share) return { ...now, model: '', have: Number(share), total: 100 };
   return { ...now, lines: [...now.lines, line.trimEnd()].slice(-KEPT_LINES) };
+}
+
+// --- A server that is older than the app ---
+
+/** By whom the server was installed: the app updates only its own ones */
+export type InstalledBy = 'app' | 'docker' | 'hand';
+
+export interface OldServer {
+  /** '': from before servers told their version, 0.1.1 or older */
+  from: string;
+  to: string;
+  /** Of the old ones nobody knows, they are looked at first */
+  by: InstalledBy;
+  /** '' is this computer */
+  host: string;
+}
+
+/** "0.1.10" is newer than "0.1.9". One without a version is older than any other */
+export function isOlder(one: string, other: string): boolean {
+  const numbers = (version: string) => version.split(/[.-]/).slice(0, 3).map((part) => Number.parseInt(part, 10) || 0);
+  if (!one) return Boolean(other);
+  const [a, b] = [numbers(one), numbers(other)];
+  const at = b.findIndex((number, i) => number !== (a[i] ?? 0));
+  return at >= 0 && (a[at] ?? 0) < b[at];
 }

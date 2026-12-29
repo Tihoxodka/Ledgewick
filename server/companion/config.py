@@ -5,12 +5,15 @@ The person is described apart: profile.default.yaml, over it private/profile.yam
 
 from pathlib import Path
 import sys
+import tomllib
 from typing import Literal
 
 import yaml
 from pydantic import BaseModel, Field
 
 SERVER = Path(__file__).resolve().parent.parent
+# The same as that of the app: by it the app sees that the server is older than itself
+VERSION = tomllib.loads((SERVER / "pyproject.toml").read_text("utf8"))["project"]["version"]
 SETTINGS = SERVER / "conf.yaml"
 DEFAULTS = SERVER / "conf.default.yaml"
 # Everything about the person and what they wrote themselves. The window of the first start writes here, see setup.py
