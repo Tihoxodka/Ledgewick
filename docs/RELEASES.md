@@ -20,7 +20,7 @@
 - **Linux**: every target under `linux.target` in `apps/desktop/electron-builder.yml`. A new kind of package is a line there; the workflow takes whatever
   comes out.
 - **The server**, a [Docker image](../server/README.md#in-docker). It is always tried (`tools/checks/docker.sh`), and published to `ghcr.io` with a release, but only
-  from a public repository. A new package there is private until its owner makes it public in its settings.
+  from a public repository. The first image, 0.1.0, was open to everybody at once.
 
 Both apps are started once after packing (`tools/checks/app-starts.sh`): a missing file or a refused signature stops the build.
 

@@ -19,6 +19,10 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Tihoxodka/Ledgewick/releases/latest"><img src="https://img.shields.io/badge/Download-Mac%20%C2%B7%20Linux-e09a46?style=for-the-badge&labelColor=0d121c" alt="Download the latest release for Mac and Linux" /></a>
+</p>
+
+<p align="center">
   <a href="#see-it-at-work"><strong>See It at Work</strong></a> &nbsp;·&nbsp;
   <a href="#what-it-does">What It Does</a> &nbsp;·&nbsp;
   <a href="#local-by-design">Local by Design</a> &nbsp;·&nbsp;
@@ -30,7 +34,7 @@
 </p>
 
 > [!NOTE]
-> **Early preview.** The author uses Ledgewick every day on a Mac paired with a Linux server. Nobody else has installed it yet, and the Linux app has only run in containers — not on a bare-metal desktop. There is no prebuilt release to download yet; you build the app yourself.
+> **Early preview.** The author uses Ledgewick every day on a Mac paired with a Linux server. Nobody else has installed it yet, and the Linux app has only run in containers — not on a bare-metal desktop.
 
 ---
 
@@ -197,43 +201,29 @@ Full Linux guide, including per-desktop limits: **[apps/desktop/README.md#on-lin
 
 ## Get Started
 
-> **Prerequisite:** [Node.js](https://nodejs.org) *(project builds use v26)*. Full build flags and options live in [apps/desktop/README.md](apps/desktop/README.md).
+### 1. Install the desktop app
 
-### 1. Build the desktop app
+**[Download the latest release](https://github.com/Tihoxodka/Ledgewick/releases/latest)** and take the file for your system:
 
-```sh
-git clone https://github.com/Tihoxodka/Ledgewick.git && cd Ledgewick
-```
-
-<details open>
-<summary><strong>🍎 macOS (Apple Silicon)</strong> — requires Xcode Command Line Tools</summary>
-
-```sh
-cd apps/desktop
-npm install && npx install-electron && npm run build
-```
-
-Then move `apps/desktop/release/mac-arm64/Ledgewick.app` into `/Applications`.
-
-</details>
+| System | File | How to install |
+| :--- | :--- | :--- |
+| 🍎 **macOS 14+ (Apple Silicon)** | `Ledgewick-*.dmg` | Move Ledgewick to Applications. The app has no paid Apple signature, so macOS stops it the first time: [how to open it](apps/desktop/README.md#the-first-start-of-a-downloaded-app) |
+| 🐧 **Ubuntu, Linux Mint, Debian** | `ledgewick-*.deb` | `sudo apt install ./ledgewick-*.deb` |
+| 🐧 **CachyOS, Arch** | `ledgewick-*.pkg.tar.xz` | `sudo pacman -U ledgewick-*.pkg.tar.xz` |
+| 🐧 **Fedora** | `ledgewick-*.rpm` | `sudo dnf install ./ledgewick-*.rpm` |
+| 🐧 **Other Linux** | `Ledgewick-*.AppImage` | Its system dependencies [must be installed manually](apps/desktop/README.md#on-linux) |
 
 <details>
-<summary><strong>🐧 Linux (Arch / CachyOS, Ubuntu / Debian / Mint, Fedora, AppImage)</strong> — requires <code>bsdtar</code> and <code>rpmbuild</code></summary>
+<summary><strong>🔨 Build it yourself instead</strong> — requires <a href="https://nodejs.org">Node.js</a> <em>(project builds use v26)</em></summary>
 
 ```sh
-cd apps/desktop
-npm install && npx install-electron && npm run build:linux
+git clone https://github.com/Tihoxodka/Ledgewick.git && cd Ledgewick/apps/desktop
+npm install && npx install-electron
+npm run build          # macOS, requires Xcode Command Line Tools
+npm run build:linux    # Linux, requires bsdtar and rpmbuild
 ```
 
-Packages are written to `apps/desktop/release`. Install the one matching your distro from inside that folder:
-
-| Distro | Install command |
-| :--- | :--- |
-| **CachyOS, Arch** | `sudo pacman -U ledgewick-*.pkg.tar.xz` |
-| **Ubuntu, Linux Mint, Debian** | `sudo apt install ./ledgewick-*.deb` |
-| **Fedora** | `sudo dnf install ./ledgewick-*.rpm` |
-
-An **AppImage** is built too; its system dependencies [must be installed manually](apps/desktop/README.md#on-linux).
+On a Mac, move `release/mac-arm64/Ledgewick.app` into `/Applications`. On Linux the packages are written to `release`. Full build flags and options: [apps/desktop/README.md](apps/desktop/README.md).
 
 </details>
 
