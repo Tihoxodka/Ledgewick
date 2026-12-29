@@ -1,0 +1,13 @@
+{
+  "about": "Models a person without a .vrm of their own can take in the window of the first start. Only those whose licence lets anybody use them; incognito never takes them. The checksum is of the very file at this address.",
+  "models": [
+    {
+      "name": "Sample",
+      "url": "https://raw.githubusercontent.com/vrm-c/vrm-specification/94e82dd346fa6cf0337c4421728640e5252dd38e/samples/VRM1_Constraint_Twist_Sample/vrm/VRM1_Constraint_Twist_Sample.vrm",
+      "sha256": "12c2b97e95e700783a6a550dc0eee2d7880aeedccef9ae67bc4c5a2f0f2631a2",
+      "megabytes": 11,
+      "author": "pixiv Inc.",
+      "licence": "https://vrm.dev/licenses/1.0/"
+    }
+  ]
+}

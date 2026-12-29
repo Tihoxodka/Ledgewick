@@ -1,0 +1,24 @@
+[Unit]
+Description=Keeps the video card awake during a talk
+After=nvidia-persistenced.service
+Before=ledgewick.service
+
+[Service]
+Type=simple
+RuntimeDirectory=ledgewick-clocks
+RuntimeDirectoryMode=0755
+ExecStart=/usr/bin/python3 -I /usr/local/libexec/ledgewick-gpu-clocks.py {user} {clocks}
+Restart=always
+RestartSec=2
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/run/ledgewick-clocks
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

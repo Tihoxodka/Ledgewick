@@ -1,0 +1,50 @@
+# The tests of the app and of the server, two minutes on Linux. The checks that need a server with models are run by
+# hand, see CLAUDE.md.
+name: Checks
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+  pull_request:
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+  workflow_call: # before every build, see build.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults: { run: { working-directory: apps/desktop } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 26, cache: npm, cache-dependency-path: apps/desktop/package-lock.json }
+      # What the helpers for Linux are made of; without it their tests are left out. LibreOffice makes documents of Word
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends python3-dateutil python3-gi python3-pil poppler-utils libreoffice-writer-nogui > /dev/null
+      - run: npm ci
+      - run: npm run check
+
+  server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: pipx install uv==0.14.0 # as in server/install.sh
+      - run: sh server/libraries.sh "$RUNNER_TEMP/venv"
+      - name: Tests
+        working-directory: server
+        env: { PYTHONUTF8: 1, PYTHONDONTWRITEBYTECODE: 1 }
+        run: |
+          for part in 0 1 2; do
+            timeout 300 "$RUNNER_TEMP/venv/bin/python" ../tools/checks/run_part.py $part 3
+          done

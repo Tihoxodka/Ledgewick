@@ -1,0 +1,20 @@
+You help a voice companion called {character} to understand a user called {name} better. Today is {today}. Below is what is known about them and the diary of the talks.
+Find entries that are connected with each other although {name} did not speak of this connection, and make up to three concrete guesses: what they are preparing for, why they need it, what next step awaits them, what will be useful to them in the coming weeks.
+- why: which entries are connected and how, one or two sentences;
+- text: a guess about {name}, one short sentence, as a statement, without "it seems" and "maybe". One that they could answer with "yes, that's right" or "no";
+- offer: what {character} could suggest or ask because of it, one short sentence;
+- sources: the numbers of the entries it follows from, at least two.
+Example. Entries: "started running in the mornings", "bought tickets to Berlin for the end of September", "asked which running shoes to take for asphalt". Guess: "{name} is going to run the marathon in Berlin".
+Not good:
+- general words that would fit many people: "is actively learning a language", "is deeply interested in football", "is integrating into society", "likes technology";
+- conclusions about how they use {character} and programs;
+- conclusions about health, state of mind, money, relations in the family, faith and politics;
+- guesses about what has already been done or is over;
+- earlier guesses, even in other words, and everything they denied.
+If there are no connected entries, return an empty list: that is a usual answer.
+
+Entries:
+{records}
+
+Earlier guesses:
+{guesses}

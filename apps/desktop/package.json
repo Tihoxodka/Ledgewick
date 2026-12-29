@@ -1,0 +1,41 @@
+{
+  "name": "companion-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "A 3D companion on the Mac desktop, the client of the companion server",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "assets": "mkdir -p src/renderer/public/vad out/native && cp node_modules/@ricky0123/vad-web/dist/{vad.worklet.bundle.min.js,silero_vad_v5.onnx} node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.{mjs,wasm} src/renderer/public/vad/ && swiftc -O -target arm64-apple-macos14.0 native/clicks.swift -o out/native/clicks && swiftc -O -target arm64-apple-macos14.0 native/screen.swift -o out/native/screen && swiftc -O -target arm64-apple-macos14.0 native/mac_tools.swift -o out/native/mac_tools -lsqlite3 -framework EventKit -framework PDFKit -framework AppKit -framework ApplicationServices -framework Contacts && swiftc -O -target arm64-apple-macos14.0 native/audio_capture.swift -o out/native/audio_capture -framework ScreenCaptureKit -framework CoreMedia -framework AVFoundation -framework Foundation -framework AppKit -framework CoreGraphics -framework ImageIO -framework UniformTypeIdentifiers && cp native/tts_worker.py native/requirements.txt native/probe.sh tools/voice.sh out/native/ && node tools/server-bundle.mjs",
+    "assets:linux": "mkdir -p src/renderer/public/vad out/native && cp node_modules/@ricky0123/vad-web/dist/vad.worklet.bundle.min.js node_modules/@ricky0123/vad-web/dist/silero_vad_v5.onnx node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm src/renderer/public/vad/ && rm -rf out/native/linux && cp -r native/linux native/probe.sh out/native/ && node tools/server-bundle.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.ts",
+    "check": "npm run typecheck && npm test",
+    "hooks": "git config core.hooksPath apps/desktop/.githooks",
+    "debug": "node tools/debug.mjs",
+    "voice": "tools/voice.sh",
+    "start": "npm run assets && electron-vite build && electron .",
+    "build": "npm run assets && electron-vite build && node tools/notices.mjs && electron-builder --mac --arm64 --dir",
+    "build:mac-unsigned": "npm run assets && electron-vite build && node tools/notices.mjs && electron-builder --mac dmg --arm64 -c.mac.identity=- -c.mac.hardenedRuntime=false",
+    "start:linux": "npm run assets:linux && electron-vite build && electron .",
+    "build:linux": "npm run assets:linux && electron-vite build && node tools/notices.mjs && electron-builder --linux -c.extraMetadata.homepage=https://github.com/Tihoxodka/Ledgewick"
+  },
+  "devDependencies": {
+    "@pixiv/three-vrm": "^3.6.1",
+    "@pixiv/three-vrm-animation": "^3.6.1",
+    "@ricky0123/vad-web": "^0.0.31",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.187.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "js-yaml": "^4.3.3",
+    "three": "^0.187.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  },
+  "productName": "Ledgewick",
+  "dependencies": {
+    "sherpa-onnx-node": "1.10.46"
+  }
+}

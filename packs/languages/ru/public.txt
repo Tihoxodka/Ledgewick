@@ -1,0 +1,24 @@
+# Names that may go to the search although they came from a window, see _from_screen in companion/languages/ru/privacy.py.
+# What the person says needs no list. Any other name from a window is cut out.
+# Do not add places of work, towns where relatives live, or names of people. Names that only one person needs (the authorities and
+# shops of their country) go to server/private/public_names.txt, written like this file.
+# Authorities and common bodies
+Госуслуги ФНС ФССП МВД МФЦ Росреестр Роспотребнадзор Роскомнадзор Рособрнадзор ГИБДД ГосДума Минздрав Минтруд СНИЛС ИНН ОМС ОСАГО КАСКО ЖКХ
+ООН ЮНЕСКО ЮНИСЕФ ВОЗ МВФ НАТО Интерпол Еврокомиссия Европарламент
+# Banks, insurers, utilities, telecom
+Сбербанк Сбер ВТБ Альфа-Банк Т-Банк Тинькофф Газпромбанк Ингосстрах Росгосстрах МТС Билайн Мегафон Ростелеком PayPal Visa Mastercard Revolut Wise Swift
+# Shops and services
+Ozon Озон Wildberries Вайлдберриз Авито Яндекс Пятёрочка Магнит Перекрёсток Ашан Лента ВкусВилл Ситилинк ДНС Спортмастер Аэрофлот РЖД ВКонтакте Рутуб Кинопоиск
+IKEA Lidl Aldi Zalando Bauhaus Amazon Temu Shein AliExpress eBay Booking Airbnb Uber DHL FedEx UPS
+Netflix Spotify YouTube Google Apple Microsoft Telegram WhatsApp Discord Steam Samsung Sony Tesla Toyota BMW Volkswagen Wikipedia ChatGPT Claude Gemini GitHub OpenAI Anthropic
+macOS iOS iPhone iPad Mac Windows Linux Android Python Excel Word
+# Medicine and abbreviations
+HbA1c TSH LDL HDL CRP EKG MRT DNA RNA ADHD PCR B12 D C A B GDPR EU USA NATO NASA ESA SpaceX AI API PDF TV Wi-Fi USB
+# Places
+Россия Украина Беларусь Казахстан Швеция Норвегия Дания Финляндия Исландия Эстония Латвия Литва Польша Германия Франция
+Италия Испания Португалия Греция Турция Австрия Швейцария Нидерланды Бельгия Чехия Венгрия Румыния Болгария Сербия Хорватия Англия Великобритания Ирландия Шотландия Европа Азия Африка Америка США Канада Мексика Бразилия Аргентина
+Китай Япония Корея Индия Вьетнам Таиланд Индонезия Австралия Израиль Египет Марокко Грузия Армения Азербайджан Евросоюз Скандинавия Земля Луна Марс Венера Юпитер Сатурн Солнце Эверест Москва Петербург Киев Минск Лондон Париж Берлин Рим Мадрид Прага Варшава Вена Стокгольм Осло Копенгаген Хельсинки Рейкьявик Токио Пекин Балтика Арктика Антарктида
+# The same names as she hears them
+нобелевский Нобелевская Нобель Евровидение Олимпиада Рождество Пасха Интернет Айфон Телеграм Ютуб Нетфликс Гугл Эппл Икеа Паркинсон Альцгеймер Виндоус
+# Harmless words that are also rare names, only in lower case
+ли гора мир цвет свет кит жук мороз море машина пила пол кость тепловой май август ива джин ром

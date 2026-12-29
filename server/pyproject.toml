@@ -1,0 +1,41 @@
+[project]
+name = "companion-server"
+version = "0.1.0"
+description = "The server of a voice companion: speech recognition, the talk, long-term memory and a voice"
+license = "MIT"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.115.8,<0.142",  # the next ones bring telemetry libraries
+    "httpx>=0.28.1",
+    "langdetect>=1.0.9",
+    "loguru>=0.7.2",
+    "num2words>=0.5.14",
+    "numpy>=1.26.4,<2",
+    "openai>=1.57.4",
+    "pydantic>=2.10",
+    "pymorphy3>=2.0.6",
+    "pysbd>=0.3.4",
+    "pyyaml>=6.0.2",
+    "sherpa-onnx>=1.10.39",
+    "soundfile>=0.12.1",
+    "uvicorn[standard]>=0.33.0",
+    # The Swedish lesson, the videos watched together and the voice of the server
+    "faster-whisper>=1.2.1",
+    "scipy>=1.14.1",
+    "torch>=2.6.0",
+    "transformers>=4.57.3,<5",
+    # faster-whisper needs these versions, PyTorch brings others
+    "nvidia-cublas-cu12>=12.9; sys_platform == 'linux'",
+    "nvidia-cudnn-cu12>=9.9,<10; sys_platform == 'linux'",
+    "nvidia-cublas-cu12>=12.9,<12.9.3; sys_platform == 'win32'",
+    "nvidia-cudnn-cu12>=9.9,<10; sys_platform == 'win32'",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.9.6"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+target-version = "py312"

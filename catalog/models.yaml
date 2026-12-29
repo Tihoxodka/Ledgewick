@@ -1,0 +1,268 @@
+# The models the companion can use. A new model is an entry here, never a change in the code: `python manage.py models` in the
+# folder of the server shows them all, `python manage.py use <id>` downloads one and switches to it.
+#
+# recommended   it has passed our test talks. Not "has a good description"
+# video_gb      the memory of the video card it needs together with the talk, 0: works on the processor
+# source        ollama, a file, an archive or a repository of Hugging Face at a fixed revision. sha256 is checked after the download
+# languages     of the talk it is for, nothing: for any
+# settings      what goes into conf.yaml when it is chosen, for a model of one language under languages: <id>
+# nvidia        a role only for Linux on x86-64 with an NVIDIA card that has the memory for it. Others are not asked about it
+
+roles:
+  talk: { title: the talking model, needed: true } # the talk, the choice of tools, the memory, the words about the screen
+  memory: { title: search in the memory, needed: true }
+  hearing: { title: speech recognition, needed: true }
+  voice: { title: the voice of the server, needed: true } # speaks when the app does not do it by itself
+  video: { title: videos watched together, needed: false }
+  lesson: { title: the Swedish lesson, needed: false } # all of them together
+  pictures: { title: drawing pictures, needed: false, nvidia: true } # all of them together. She is silent while one is drawn
+
+models:
+  # --- talk ---
+  - id: gemma4-12b
+    role: talk
+    title: Gemma 4 12B
+    source: { ollama: 'gemma4:12b' }
+    disk_gb: 8.0
+    video_gb: 10 # with the whole context
+    licence: Apache-2.0
+    recommended: true
+    settings: { llm_config: { model: 'gemma4:12b' } }
+  - id: gemma4-e4b
+    role: talk
+    title: Gemma 4 E4B
+    note: for a card with 8 GB; our test talks have not been held with it, expect wrong choices of tools
+    source: { ollama: 'gemma4:e4b' }
+    disk_gb: 6.6
+    video_gb: 8
+    licence: Apache-2.0
+    settings: { llm_config: { model: 'gemma4:e4b' } }
+  - id: gemma4-26b
+    role: talk
+    title: Gemma 4 26B
+    note: for a card with 24 GB; our test talks have not been held with it
+    source: { ollama: 'gemma4:26b' }
+    disk_gb: 18.7
+    video_gb: 22
+    licence: Apache-2.0
+    settings: { llm_config: { model: 'gemma4:26b' } }
+
+  # --- memory ---
+  - id: qwen3-embedding
+    role: memory
+    title: Qwen3 Embedding 0.6B
+    source: { ollama: 'qwen3-embedding:0.6b' }
+    disk_gb: 0.6
+    licence: Apache-2.0
+    recommended: true
+
+  # --- hearing ---
+  - id: gigaam-v3
+    role: hearing
+    title: GigaAM v3
+    languages: [ru]
+    source:
+      archive: https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-ctc-punct-giga-am-v3-russian-2025-12-16.tar.bz2
+      sha256: 20e41e160efa6f2460a7ef6554cdbbb9e8fffb2b92e6bc708e9406bd8b9256ea
+      folder: sherpa-onnx-nemo-ctc-punct-giga-am-v3-russian-2025-12-16
+      files: [model.int8.onnx, tokens.txt]
+    disk_gb: 0.2
+    licence: MIT
+    recommended: true
+    settings:
+      asr_config:
+        kind: nemo-ctc
+        model: ./models/sherpa-onnx-nemo-ctc-punct-giga-am-v3-russian-2025-12-16/model.int8.onnx
+        tokens: ./models/sherpa-onnx-nemo-ctc-punct-giga-am-v3-russian-2025-12-16/tokens.txt
+
+  - id: parakeet-v2
+    role: hearing
+    title: Parakeet TDT 0.6B v2
+    languages: [en]
+    source:
+      # Not the archive on GitHub: its authors replace it under the same name, and then the checksum refuses it
+      huggingface: csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8
+      revision: 84b478d541cdbf0c296a7ab5f1e20a6f8f998114
+      folder: sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8
+      files: [encoder.int8.onnx, decoder.int8.onnx, joiner.int8.onnx, tokens.txt]
+    disk_gb: 0.65
+    licence: CC-BY-4.0
+    recommended: true
+    settings:
+      asr_config:
+        kind: nemo-transducer
+        model: ./models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8
+        tokens: ./models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8/tokens.txt
+
+  # --- voice ---
+  - id: silero-v5-ru
+    role: voice
+    title: Silero v5
+    languages: [ru]
+    source:
+      file: https://models.silero.ai/models/tts/ru/v5_6_ru.pt
+      sha256: 04cc9b1d08ce38bcaa9d02c488d80d3e6806d17f7eaa7c95982f36a3cbf50b2e
+      folder: silero
+    disk_gb: 0.15
+    licence: CC-BY-NC-SA-4.0
+    commercial: false
+    recommended: true
+    settings: { tts_config: { engine: silero, model_path: models/silero/v5_6_ru.pt } }
+
+  - id: kokoro-v1
+    role: voice
+    title: Kokoro v1.0
+    languages: [en]
+    source:
+      # Not the archive on GitHub, as with parakeet-v2
+      huggingface: csukuangfj/kokoro-multi-lang-v1_0
+      revision: f7b96bb6bef5c5da4d3aa4f4e0498fbbf62dc78b
+      folder: kokoro-multi-lang-v1_0
+      files: [model.onnx, voices.bin, tokens.txt, lexicon-us-en.txt, lexicon-gb-en.txt, lexicon-zh.txt, espeak-ng-data/, dict/]
+    disk_gb: 0.4
+    licence: Apache-2.0
+    recommended: true
+    settings: { tts_config: { engine: kokoro, model_path: models/kokoro-multi-lang-v1_0 } }
+
+  # --- video ---
+  - id: whisper-small
+    role: video
+    title: Whisper small
+    source:
+      huggingface: Systran/faster-whisper-small
+      revision: 536b0662742c02347bc0e980a01041f333bce120
+      files: [config.json, model.bin, tokenizer.json, vocabulary.txt]
+      # The library looks for it in its own cache inside models/
+      cached: true
+    disk_gb: 0.5
+    licence: MIT
+    recommended: true
+
+  # --- lesson ---
+  - id: kb-whisper-medium
+    role: lesson
+    title: KB Whisper medium
+    note: the words of the pupil, on the video card
+    languages: [sv]
+    source:
+      huggingface: KBLab/kb-whisper-medium
+      revision: 0abe10b9d7f75d0902656e5c06c5c4d549604dc5
+      files: [config.json, model.bin, preprocessor_config.json, tokenizer.json, vocabulary.json]
+      folder: kb-whisper-medium
+    disk_gb: 1.5
+    video_gb: 1
+    licence: Apache-2.0
+    recommended: true
+  - id: kb-whisper-small
+    role: lesson
+    title: KB Whisper small
+    note: the same without a free video card, and Swedish videos
+    languages: [sv]
+    source:
+      huggingface: KBLab/kb-whisper-small
+      revision: 3564d61a42fc210ceaa55a22a96dd64478959c78
+      files: [config.json, model.bin, preprocessor_config.json, tokenizer.json, vocabulary.json]
+      folder: kb-whisper-small
+    disk_gb: 0.5
+    licence: Apache-2.0
+    recommended: true
+  - id: voxrex
+    role: lesson
+    title: Wav2vec2 VoxRex
+    note: the sounds as they were said
+    languages: [sv]
+    source:
+      huggingface: KBLab/wav2vec2-large-voxrex-swedish
+      revision: ca70e31c06a2617bf7fe3b4fb5d387d2b19b2983
+      files: [config.json, preprocessor_config.json, pytorch_model.bin, special_tokens_map.json, tokenizer_config.json, vocab.json]
+      folder: voxrex
+    disk_gb: 1.3
+    licence: CC0-1.0
+    recommended: true
+  - id: piper-alma
+    role: lesson
+    title: Piper Alma
+    note: the Swedish voice of the server
+    languages: [sv]
+    source:
+      archive: https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-sv_SE-alma-medium.tar.bz2
+      sha256: 4ab8212595575e52595bc95c37d0b4f79450c0f00b63496346cdc5941d913edc
+      folder: vits-piper-sv_SE-alma-medium
+      files: [sv_SE-alma-medium.onnx, tokens.txt, espeak-ng-data]
+    disk_gb: 0.1
+    licence: CC-BY-4.0
+    recommended: true
+
+  # --- pictures ---
+  - id: stable-diffusion-cpp
+    role: pictures
+    title: stable-diffusion.cpp
+    note: the program that draws, with the CUDA libraries of NVIDIA
+    source:
+      archive: https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1339-75c49f8/sd-master-75c49f8-bin-Linux-Ubuntu-24.04-x86_64-cuda12.zip
+      sha256: 119b5237cfb4316504661006becb91b546c0dfd6d67205597185b8eb3fb1a665
+      folder: stable-diffusion
+      files: [sd-server]
+    disk_gb: 1.6
+    licence: MIT, the CUDA libraries under the licence of NVIDIA
+    recommended: true
+  - id: flux2-klein-4b
+    role: pictures
+    title: FLUX.2 klein 4B
+    note: the companion by her portrait, a change of clothes
+    source:
+      file: https://huggingface.co/leejet/FLUX.2-klein-4B-GGUF/resolve/3b1f5a9dc3abb32238b053aeb3d823c30afdacbd/flux-2-klein-4b-Q8_0.gguf
+      sha256: 0bba6951258ec8f92d51114a8fa13e66828297bfff58a738f52729b3ef66fa28
+      folder: pictures
+    disk_gb: 4.3
+    video_gb: 11.9
+    licence: Apache-2.0
+    recommended: true
+  - id: z-image-turbo
+    role: pictures
+    title: Z-Image Turbo
+    note: everything else, and the first portrait
+    source:
+      file: https://huggingface.co/leejet/Z-Image-Turbo-GGUF/resolve/c61c0e422dc8b541b7548cf33a4ef8302b0f8085/z_image_turbo-Q8_0.gguf
+      sha256: df1c5baa86d1398c979495a6072dbcee79444fdb884a2445582ba0769c44e9a1
+      folder: pictures
+    disk_gb: 6.6
+    video_gb: 11.9
+    licence: Apache-2.0
+    recommended: true
+  - id: qwen3-4b-encoder
+    role: pictures
+    title: Qwen3 4B
+    note: reads the words for both of them
+    source:
+      file: https://huggingface.co/Comfy-Org/Z-Image-Turbo/resolve/6fc90a3b1b653e935a0d175e260736de25b84df5/split_files/text_encoders/qwen_3_4b.safetensors
+      sha256: 6c671498573ac2f7a5501502ccce8d2b08ea6ca2f661c458e708f36b36edfc5a
+      folder: pictures
+    disk_gb: 8.0
+    licence: Apache-2.0
+    recommended: true
+  - id: flux2-vae
+    role: pictures
+    title: FLUX.2 VAE
+    source:
+      file: https://huggingface.co/Comfy-Org/Flux-2-Klein-4B/resolve/5b3abca5c0dc1ecd4eaf3340868d09063fc1c965/split_files/vae/flux2-vae.safetensors
+      sha256: 868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3
+      folder: pictures
+    disk_gb: 0.35
+    licence: Apache-2.0
+    recommended: true
+  - id: z-image-vae
+    role: pictures
+    title: Z-Image VAE
+    source:
+      file: https://huggingface.co/Comfy-Org/Z-Image-Turbo/resolve/6fc90a3b1b653e935a0d175e260736de25b84df5/split_files/vae/ae.safetensors
+      sha256: afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38
+      folder: pictures
+    disk_gb: 0.35
+    licence: Apache-2.0
+    recommended: true
+
+# The clocks a card is kept at during a talk, so that the first word comes without a delay of a quarter of a second. Only measured
+# cards: others are left alone. `nvidia-smi -q -d SUPPORTED_CLOCKS` shows what a card can do
+video_cards:
+  NVIDIA GeForce RTX 3080 Ti: { core: [1500, 2130], memory: 9501 }

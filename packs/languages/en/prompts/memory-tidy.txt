@@ -1,0 +1,6 @@
+Below are entries of a voice companion about a user called {name}, in brackets the day when they said it. Find the superfluous ones: those that repeat another entry or are out of date because of a newer one.
+- id: the number of the superfluous entry, instead: the number of the entry that stays in its place and says the same or something newer;
+- if the superfluous entry has anything at all that the one that stays does not, it is not superfluous;
+- do not touch entries on the same topic but about different things. If in doubt, do not touch. If there are no superfluous ones, return an empty list.
+
+{records}

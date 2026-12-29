@@ -1,0 +1,9 @@
+# With an AMD card that Ollama knows, https://docs.ollama.com/gpu. Not tried by us:
+#   docker compose -f compose.yaml -f compose.amd.yaml up -d --build
+services:
+  ollama:
+    image: ollama/ollama:rocm
+    devices: [/dev/kfd, /dev/dri]
+    deploy: !reset null
+  server:
+    deploy: !reset null

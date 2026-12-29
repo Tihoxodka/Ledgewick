@@ -1,0 +1,120 @@
+#!/usr/bin/python3 -B
+"""The sound of a video for "Watch together" on Linux, with the same answers as native/audio_capture.swift.
+
+Takes only the streams of other programs and never the whole sound of the computer: so neither her own voice nor a call gets in. PipeWire
+and PulseAudio both answer pactl and parec. The frames are taken by the app itself.
+
+{"ready":true,"excluded":["Discord"]}   {"excluded":[...]}   {"pcm16":"<base64>","rms":0.04,"durationSec":10.0}   {"silent":true,"rms":0.0001}
+{"shotId":"<id>"}: there is no frame from here   {"error":"failed","detail":"..."}
+"""
+
+import array
+import base64
+import json
+import os
+import re
+import select
+import subprocess
+import sys
+import time
+
+import desktop
+
+RATE = 16_000
+LEAST, MOST = int(RATE * 6.5), RATE * 10
+PAUSE = int(RATE * 0.16)  # so much silence is a place to cut
+OVERLAP = int(RATE * 0.4)  # when there was none
+PAUSE_RMS, SILENCE_RMS = 0.008, 0.0025
+STEP = RATE // 10
+LOOK_EVERY = 20  # steps: which programs play now
+CALLS = re.compile(r"discord|vesktop|legcord|armcord|zoom|teams|skype|webex|telegram|signal|mumble|teamspeak|element|jitsi", re.I)
+
+
+def say(**value):
+    print(json.dumps(value, ensure_ascii=False), flush=True)
+
+
+def rms(samples):
+    return (sum(s * s for s in samples) / max(1, len(samples))) ** 0.5 / 32768
+
+
+class Sound:
+    def __init__(self):
+        self.streams, self.buffer, self.left_out = {}, array.array("h"), None
+
+    def look(self):
+        """Joins the programs that have begun to play and drops those that have stopped."""
+        playing, calls = {}, set()
+        for s in desktop.pulse("sink-inputs"):
+            about = s["properties"]
+            name = about.get("application.name") or about.get("application.process.binary") or ""
+            if desktop.is_ours(about.get("application.process.id")):
+                continue
+            if CALLS.search(f"{name} {about.get('application.process.binary', '')}") or about.get("media.role") == "phone":
+                calls.add(name)
+            elif not s.get("corked"):
+                playing[s["index"]] = name
+        for index in [i for i, p in self.streams.items() if i not in playing or p.poll() is not None]:
+            self.streams.pop(index).kill()
+        for index in playing.keys() - self.streams.keys():
+            self.streams[index] = subprocess.Popen(
+                ["parec", f"--monitor-stream={index}", f"--rate={RATE}", "--channels=1", "--format=s16le", "--latency-msec=100", "--client-name=Ledgewick"],
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            os.set_blocking(self.streams[index].stdout.fileno(), False)
+        if calls != self.left_out:
+            say(**({"ready": True} if self.left_out is None else {}), excluded=sorted(calls))
+            self.left_out = calls
+
+    def take(self, length):
+        """So much of everything together. A stream with nothing to say is silent."""
+        mixed = [0] * length
+        for stream in self.streams.values():
+            data = stream.stdout.read(length * 2) or b""
+            for i, sample in enumerate(array.array("h", data[: len(data) // 2 * 2])):
+                mixed[i] += sample
+        self.buffer.extend(max(-32768, min(32767, s)) for s in mixed)
+        if len(self.buffer) >= LEAST and rms(self.buffer[-PAUSE:]) < PAUSE_RMS:
+            self.give(len(self.buffer), 0)
+        elif len(self.buffer) >= MOST:
+            self.give(MOST, OVERLAP)
+
+    def give(self, length, keep):
+        chunk, self.buffer = self.buffer[:length], self.buffer[length - keep:]
+        loud = rms(chunk)
+        if loud < SILENCE_RMS:
+            say(silent=True, rms=loud)
+        else:
+            say(pcm16=base64.b64encode(chunk.tobytes()).decode(), rms=loud, durationSec=length / RATE)
+
+    def stop(self):
+        for stream in self.streams.values():
+            stream.kill()
+
+
+def main():
+    if not (desktop.has("pactl") and desktop.has("parec")):
+        say(error="failed", detail="pactl and parec are not installed (libpulse)")
+        return 1
+    sound, step, taken = Sound(), 0, time.monotonic()
+    try:
+        while True:
+            if step % LOOK_EVERY == 0:
+                sound.look()
+            step += 1
+            asked, _, _ = select.select([0], [], [], STEP / RATE)
+            if not asked:
+                # By the clock and not by the steps, else the sound would come later and later
+                length = min(int((time.monotonic() - taken) * RATE), RATE)
+                taken = max(taken + length / RATE, time.monotonic() - 1)
+                sound.take(length)
+                continue
+            line = os.read(0, 4096)
+            if not line:
+                return 0
+            for shot in re.findall(rb"shot (\S+)", line):
+                say(shotId=shot.decode())
+    finally:
+        sound.stop()
+
+
+sys.exit(main())

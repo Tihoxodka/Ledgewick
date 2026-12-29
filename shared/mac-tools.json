@@ -1,0 +1,35 @@
+{
+  "about": "The tools of the Mac, one description for the app and the server. Both read this file, and at connection they compare its fingerprint.",
+  "fields": {
+    "changes": "changes or opens something, not only reads",
+    "foreign": "text: returns foreign text (a letter, a page, a file); names: only foreign names; empty: nothing foreign",
+    "runs": "who runs it: swift (native/mac_tools.swift), mail, safari, files, cloud"
+  },
+  "tools": {
+    "reminders_list": { "category": "reminders", "changes": false, "foreign": "", "runs": "swift" },
+    "reminders_create_list": { "category": "reminders", "changes": true, "foreign": "", "runs": "swift" },
+    "reminders_add": { "category": "reminders", "changes": true, "foreign": "", "runs": "swift" },
+    "reminders_complete": { "category": "reminders", "changes": true, "foreign": "", "runs": "swift" },
+    "calendar_list": { "category": "calendar", "changes": false, "foreign": "names", "runs": "swift" },
+    "calendar_add": { "category": "calendar", "changes": true, "foreign": "", "runs": "swift" },
+    "calendar_move": { "category": "calendar", "changes": true, "foreign": "", "runs": "swift" },
+    "messages_search": { "category": "messages", "changes": false, "foreign": "text", "runs": "swift" },
+    "mail_current": { "category": "mail", "changes": false, "foreign": "text", "runs": "mail" },
+    "mail_search": { "category": "mail", "changes": false, "foreign": "text", "runs": "mail" },
+    "mail_read": { "category": "mail", "changes": false, "foreign": "text", "runs": "mail" },
+    "mail_draft": { "category": "mail", "changes": true, "foreign": "", "runs": "mail" },
+    "safari_tabs": { "category": "safari", "changes": false, "foreign": "names", "runs": "safari" },
+    "safari_page": { "category": "safari", "changes": false, "foreign": "text", "runs": "safari" },
+    "safari_open": { "category": "safari", "changes": true, "foreign": "", "runs": "safari" },
+    "fs_list": { "category": "files", "changes": false, "foreign": "names", "runs": "files" },
+    "fs_find": { "category": "files", "changes": false, "foreign": "names", "runs": "files" },
+    "fs_read": { "category": "files", "changes": false, "foreign": "text", "runs": "files" },
+    "fs_write": { "category": "files", "changes": true, "foreign": "", "runs": "files" },
+    "fs_open": { "category": "files", "changes": true, "foreign": "", "runs": "files" },
+    "ui_inspect": { "category": "ui", "changes": false, "foreign": "names", "runs": "swift" },
+    "ui_set_values": { "category": "ui", "changes": true, "foreign": "", "runs": "swift" },
+    "ui_type_text": { "category": "ui", "changes": true, "foreign": "", "runs": "swift" },
+    "ui_click": { "category": "ui", "changes": true, "foreign": "", "runs": "swift" },
+    "cloud_analyze": { "category": "cloud", "changes": true, "foreign": "text", "runs": "cloud" }
+  }
+}

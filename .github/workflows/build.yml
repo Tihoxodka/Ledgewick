@@ -1,0 +1,161 @@
+# What people install, by the button "Run workflow" on the page Actions, see docs/RELEASES.md:
+#   some of it, to try: the files are at the bottom of the page of the run
+#   a release: everything goes into a draft of a release, which only those who may write here see until one presses "Publish"
+# In a private repository a minute on a Mac costs as much as ten on Linux, so nothing here runs by itself.
+# The image of the server is published only from a public repository: it is bigger than the free storage of private ones.
+name: Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      release: { type: boolean, default: false, description: 'A draft of a release, with everything below' }
+      linux: { type: boolean, default: true, description: The packages for Linux }
+      mac: { type: boolean, default: false, description: 'The app for the Mac (ten times the minutes)' }
+      server: { type: boolean, default: true, description: The Docker image of the server }
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+
+env:
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  draft:
+    needs: checks
+    if: inputs.release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: { contents: write }
+    outputs: { tag: '${{ steps.draft.outputs.tag }}' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: The draft, named by the version of the app
+        id: draft
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          TAG=v$(jq -r .version apps/desktop/package.json)
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          sed "s#OWNER/REPO/blob/TAG#$GH_REPO/blob/$TAG#g" .github/release-notes.md > "$RUNNER_TEMP/notes.md"
+          case $(gh release view "$TAG" --json isDraft --jq .isDraft 2> /dev/null || echo none) in
+            # GitHub makes the tag on this very commit when the release is published
+            none) gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Ledgewick ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md" ;;
+            true) gh release edit "$TAG" --target "$GITHUB_SHA" ;;
+            *) echo "::error::$TAG is published already: raise the version in apps/desktop/package.json"; exit 1 ;;
+          esac
+
+  linux:
+    needs: [checks, draft]
+    if: ${{ !failure() && !cancelled() && (inputs.release || inputs.linux) }}
+    env: { TAG: '${{ needs.draft.outputs.tag }}' }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions: { contents: write }
+    defaults: { run: { working-directory: apps/desktop } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 26, cache: npm, cache-dependency-path: apps/desktop/package-lock.json }
+      # bsdtar for the package of pacman, rpm for the one of Fedora
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libarchive-tools rpm xvfb > /dev/null
+      - run: npm ci
+      # Which packages: `linux.target` in electron-builder.yml. A new one needs nothing here
+      - run: npm run build:linux
+      - name: The packed app starts
+        run: ../../tools/checks/app-starts.sh release/linux-unpacked/ledgewick
+      - name: The packages without what the builder keeps for itself
+        run: |
+          mkdir packages
+          find release -maxdepth 1 -type f ! -name '*.yml' ! -name '*.yaml' ! -name '*.blockmap' -exec mv {} packages/ ';'
+          ls -l packages
+      - name: Into the release
+        if: env.TAG
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release upload "$TAG" packages/* --clobber
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !env.TAG }}
+        with:
+          name: linux
+          path: apps/desktop/packages/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2 # a private repository has little storage
+
+  mac:
+    needs: [checks, draft]
+    if: ${{ !failure() && !cancelled() && (inputs.release || inputs.mac) }}
+    env: { TAG: '${{ needs.draft.outputs.tag }}' }
+    runs-on: macos-26
+    timeout-minutes: 25
+    permissions: { contents: write }
+    defaults: { run: { working-directory: apps/desktop } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 26, cache: npm, cache-dependency-path: apps/desktop/package-lock.json }
+      - run: npm ci
+      # Without a paid signature of Apple. How to add one: "Signing" in apps/desktop/README.md
+      - run: npm run build:mac-unsigned
+      - run: npm test # with the helpers compiled, their tests run too
+      - name: The signature is whole and the packed app starts
+        run: |
+          app=release/mac-arm64/Ledgewick.app
+          codesign --verify --deep --strict "$app"
+          for helper in clicks screen mac_tools audio_capture; do vtool -show-build "$app/Contents/Resources/$helper" | grep minos; done
+          plutil -extract LSMinimumSystemVersion raw "$app/Contents/Info.plist"
+          ../../tools/checks/app-starts.sh "$app/Contents/MacOS/Ledgewick"
+      - name: Into the release
+        if: env.TAG
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release upload "$TAG" release/*.dmg --clobber
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !env.TAG }}
+        with: { name: mac, path: apps/desktop/release/*.dmg, if-no-files-found: error, compression-level: 0, retention-days: 2 }
+
+  server:
+    needs: [checks, draft]
+    if: ${{ !failure() && !cancelled() && (inputs.release || inputs.server) }}
+    env: { TAG: '${{ needs.draft.outputs.tag }}' }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions: { contents: read, packages: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: docker build --progress plain -f server/docker/Dockerfile -t ledgewick-server:build .
+      # The machine has 14 GB, and the trial wants 5 of them free as every server does
+      - run: docker builder prune -af > /dev/null && docker image ls ledgewick-server && df -h /
+      - run: tools/checks/docker.sh ledgewick-server:build
+      - name: Publish the image
+        if: env.TAG && !github.event.repository.private
+        env: { GH_TOKEN: '${{ github.token }}', ACTOR: '${{ github.actor }}', OWNER: '${{ github.repository_owner }}' }
+        run: |
+          image=ghcr.io/$(echo "$OWNER" | tr '[:upper:]' '[:lower:]')/ledgewick-server
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          for tag in "${TAG#v}" latest; do
+            docker tag ledgewick-server:build "$image:$tag"
+            docker push -q "$image:$tag"
+          done
+
+  # What was downloaded can be compared with what was built
+  sums:
+    needs: [draft, linux, mac]
+    if: inputs.release
+    env: { TAG: '${{ needs.draft.outputs.tag }}' }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: { contents: write }
+    steps:
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir files && cd files
+          gh release download "$TAG" && rm -f SHA256SUMS && sha256sum -- * > ../SHA256SUMS
+          gh release upload "$TAG" ../SHA256SUMS --clobber

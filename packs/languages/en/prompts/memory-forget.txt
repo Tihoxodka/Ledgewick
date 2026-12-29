@@ -1,0 +1,7 @@
+The user said to a voice companion: "{text}"
+Below are entries from the companion's memory. Find those that the user asks to erase.
+- topic: briefly, what they ask to forget. If it is not a request but a turn of phrase ("forget it, nonsense", "never mind, forget it"), an empty string;
+- found: all entries that speak of exactly this, even in other words. id: the number of the entry; quote: one to five words in a row from that entry that name the topic; same: true if it is exactly the same matter. Something similar but different (a trip to another country, another person, another doctor) is same: false.
+What is erased cannot be brought back by voice, so do not touch entries about anything else. If nothing speaks of it, return an empty list: that is a usual answer.
+
+{records}

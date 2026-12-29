@@ -1,0 +1,15 @@
+# The character everybody starts with: neither a woman nor a man, everything else is up to the person. To make your own, copy this folder to packs/characters/<name> (git ignores it), change
+# it and start the server with --character <name>.
+#   usual.md      who she is
+#   incognito.md  who she is in incognito; without this file the same, she only keeps nothing of that talk
+# In another language: character.<id>.yaml with the lines that are different, usual.<id>.md and incognito.<id>.md.
+# In both: {character} is the name below, {user} the name in server/profile.yaml, {emergency} what to do when a life is in danger
+# (added at the end if a text does not have it), {done} how the notes of the server mark a tool that has worked.
+
+id: default # the memory is bound to this id; another one starts from nothing
+name: Компаньон
+gender: neutral # female, male or neutral: which of {she|he|it} the texts take
+forms: { to: Компаньону, with: Компаньоном } # "write to ..." and "a talk with ...", for languages with cases
+latin_name: Companion # for a talk in another alphabet: the Swedish lesson
+heard_as: [] # how speech recognition writes the name, if not as it is
+speaker: '' # the voice of the server, see tts_config in server/conf.default.yaml; empty: the one set there

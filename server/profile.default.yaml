@@ -1,0 +1,19 @@
+# The person the companion talks with. Do not edit: the app writes private/profile.yaml with the same names (the window of the
+# first start, later in the menu), or write it yourself. Git ignores that folder. Everything may stay empty.
+
+name: '' # how the companion calls you, in the language of the talk
+pronoun: '' # him, her or them
+language: 'ru' # of the talk, a folder in packs/languages
+time_zone: '' # e.g. 'Europe/Berlin', if the server's own clock shows another one
+signature: '' # the name under letters, e.g. 'Anna Berg'. Empty: the name
+stressed_names: [] # names the voice of the server stresses wrongly, a plus before the right vowel, e.g. ['Г+оша']
+emergency_number: '112'
+
+home_town: # for the weather. Empty: she asks which town is meant
+  name: '' # in the language of the talk, e.g. 'Гётеборг'
+  local: '' # in the language of its country, e.g. 'Göteborg'
+  country: '' # two letters, e.g. 'SE'
+  heard_as: [] # how speech recognition misspells it
+in_country: '' # e.g. 'в Швеции': added to questions that depend on the country
+
+swedish_level: 'A2' # for the lesson

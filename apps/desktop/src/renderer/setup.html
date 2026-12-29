@@ -1,0 +1,984 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Ledgewick</title>
+    <meta http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src data:" />
+    <link rel="stylesheet" href="./theme.css" />
+    <style>
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; overflow: hidden; }
+      body {
+        display: grid;
+        grid-template-columns: 236px 1fr;
+        font: 13.5px/1.52 var(--font-sans);
+        color: var(--text-primary);
+        background:
+          radial-gradient(64% 44% at 82% -6%, rgba(224, 154, 70, 0.11) 0%, transparent 65%),
+          radial-gradient(50% 42% at 24% 104%, rgba(77, 212, 160, 0.05) 0%, transparent 65%),
+          var(--bg-base);
+        -webkit-font-smoothing: antialiased;
+        user-select: none;
+      }
+      [hidden] { display: none !important; }
+
+      /* Branded sidebar rail */
+      .rail {
+        display: flex;
+        flex-direction: column;
+        padding: 48px 14px 18px;
+        background:
+          radial-gradient(120% 40% at 20% 0%, rgba(224, 154, 70, 0.13) 0%, transparent 72%),
+          linear-gradient(180deg, #131824 0%, #0e121b 100%);
+        border-right: 1px solid var(--line-subtle);
+        box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.35);
+        -webkit-app-region: drag;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 8px 14px;
+        margin-bottom: 10px;
+        border-bottom: 1px solid var(--line-subtle);
+      }
+      .brand-mark {
+        width: 30px;
+        height: 30px;
+        flex: none;
+        display: grid;
+        place-items: center;
+        border-radius: 9px;
+        background: linear-gradient(145deg, rgba(247, 205, 142, 0.24), rgba(184, 116, 36, 0.22));
+        border: 1px solid var(--accent-line);
+        box-shadow: var(--specular-top), 0 4px 14px -3px var(--accent-glow);
+      }
+      .brand-mark svg { width: 17px; height: 17px; display: block; }
+      .brand-title {
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+        line-height: 1.2;
+      }
+      .brand-track {
+        height: 3px;
+        margin: 0 8px 14px;
+        border-radius: var(--r-pill);
+        background: rgba(255, 255, 255, 0.07);
+        overflow: hidden;
+      }
+      .brand-fill {
+        height: 100%;
+        width: var(--step-progress, 12.5%);
+        border-radius: var(--r-pill);
+        background: linear-gradient(90deg, var(--accent-deep), var(--accent-bright));
+        box-shadow: 0 0 10px var(--accent-glow);
+        transition: width 320ms var(--ease-out);
+      }
+
+      nav {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+      }
+      nav button {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 8px 10px;
+        border: 1px solid transparent;
+        border-radius: 10px;
+        background: none;
+        color: var(--text-secondary);
+        font: inherit;
+        font-weight: 500;
+        text-align: left;
+        cursor: pointer;
+        transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+        -webkit-app-region: no-drag;
+      }
+      nav button:hover:not(:disabled) {
+        background: rgba(255, 255, 255, 0.045);
+        color: var(--text-primary);
+      }
+      nav button:disabled { color: #4e576b; cursor: default; }
+      nav button[aria-current="step"] {
+        background: linear-gradient(90deg, var(--accent-soft-strong) 0%, rgba(224, 154, 70, 0.05) 100%);
+        border-color: var(--accent-line);
+        color: var(--text-primary);
+        font-weight: 600;
+        box-shadow: var(--specular-top);
+      }
+      nav button[aria-current="step"]::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 7px;
+        bottom: 7px;
+        width: 3px;
+        border-radius: 0 3px 3px 0;
+        background: var(--accent-bright);
+        box-shadow: 0 0 8px var(--accent-glow);
+      }
+      nav .number {
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        flex: none;
+        border-radius: 7px;
+        border: 1px solid var(--line-mid);
+        background: rgba(255, 255, 255, 0.03);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--text-muted);
+        transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+      }
+      nav button[aria-current="step"] .number {
+        background: var(--accent);
+        border-color: transparent;
+        color: var(--accent-ink);
+        box-shadow: 0 0 10px -1px var(--accent-glow);
+      }
+      nav .done .number {
+        background: var(--jade-soft);
+        border-color: var(--jade-line);
+        color: var(--jade);
+      }
+
+      /* Main content column */
+      .page { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+      .drag { height: 32px; flex: none; -webkit-app-region: drag; }
+      main {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 4px 42px 32px;
+      }
+      main::-webkit-scrollbar { width: 8px; }
+      main::-webkit-scrollbar-thumb {
+        background: rgba(214, 226, 248, 0.14);
+        border-radius: var(--r-pill);
+        border: 2px solid transparent;
+        background-clip: content-box;
+      }
+      section {
+        max-width: 648px;
+      }
+
+      h1 {
+        margin: 0 0 7px;
+        font-family: var(--font-display);
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        line-height: 1.22;
+      }
+      h2 {
+        margin: 28px 0 10px;
+        font-family: var(--font-display);
+        font-size: 16px;
+        font-weight: 660;
+        letter-spacing: -0.012em;
+        color: var(--text-primary);
+      }
+      p { margin: 0 0 14px; color: var(--text-secondary); }
+      .lead { font-size: 14px; line-height: 1.55; margin-bottom: 22px; color: var(--text-secondary); }
+
+      /* Fields & controls */
+      .field { display: block; margin-bottom: 16px; }
+      .field > span:first-child, .label {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 13px;
+        font-weight: 560;
+        color: var(--text-primary);
+      }
+      .hint { display: block; margin-top: 5px; color: var(--text-muted); font-size: 12px; line-height: 1.45; }
+      .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+
+      input:not([type="checkbox"]):not([type="range"]), textarea, select {
+        width: 100%;
+        padding: 9px 12px;
+        border: 1px solid var(--line-mid);
+        border-radius: 10px;
+        background: var(--bg-inset);
+        color: var(--text-primary);
+        font: inherit;
+        outline: none;
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+        transition: border-color var(--t-fast), box-shadow var(--t-fast), background var(--t-fast);
+      }
+      select {
+        appearance: none;
+        padding-right: 32px;
+        background-image:
+          linear-gradient(45deg, transparent 50%, var(--text-secondary) 50%),
+          linear-gradient(135deg, var(--text-secondary) 50%, transparent 50%);
+        background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%;
+        background-size: 5px 5px, 5px 5px;
+        background-repeat: no-repeat;
+        cursor: pointer;
+      }
+      textarea { min-height: 66px; resize: vertical; line-height: 1.52; }
+      textarea.tall { min-height: 196px; }
+      input::placeholder, textarea::placeholder { color: #5c667c; }
+      input:not([type="checkbox"]):not([type="range"]):focus-visible,
+      textarea:focus-visible,
+      select:focus-visible {
+        border-color: var(--accent-line);
+        background: rgba(9, 13, 21, 0.78);
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 3px var(--accent-soft);
+      }
+      button:focus-visible, summary:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 2px var(--bg-base), 0 0 0 4px var(--accent-line);
+      }
+      .big {
+        font-family: var(--font-display) !important;
+        font-size: 21px !important;
+        padding: 12px 15px !important;
+        font-weight: 660 !important;
+        letter-spacing: -0.015em;
+      }
+      .wrong { border-color: var(--coral) !important; box-shadow: 0 0 0 3px var(--coral-soft) !important; }
+      .problem { margin: 5px 0 0; color: #ff9c9c; font-size: 12.5px; }
+
+      /* Buttons */
+      .btn {
+        padding: 8px 16px;
+        border: 1px solid var(--line-mid);
+        border-radius: 10px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.04) 100%);
+        box-shadow: var(--specular-top);
+        color: var(--text-primary);
+        font: inherit;
+        font-weight: 560;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-fast), box-shadow var(--t-fast);
+      }
+      .btn:hover:not(:disabled) {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.07) 100%);
+        border-color: var(--line-strong);
+      }
+      .btn:active:not(:disabled) { transform: scale(0.975); }
+      .btn:disabled { opacity: 0.45; cursor: default; }
+      .btn.main {
+        background: linear-gradient(180deg, var(--accent-hover) 0%, var(--accent) 100%);
+        border-color: rgba(255, 224, 178, 0.35);
+        color: var(--accent-ink);
+        font-weight: 640;
+        padding-inline: 24px;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), var(--shadow-accent);
+      }
+      .btn.main:hover:not(:disabled) {
+        background: linear-gradient(180deg, var(--accent-bright) 0%, var(--accent-hover) 100%);
+        transform: translateY(-1px);
+      }
+      .btn.small { padding: 5px 12px; font-size: 12.5px; border-radius: var(--r-sm); }
+      .btn.link { border-color: transparent; background: none; box-shadow: none; color: var(--text-secondary); }
+      .btn.link:hover:not(:disabled) { color: var(--text-primary); background: rgba(255, 255, 255, 0.05); border-color: transparent; }
+
+      .over { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+      .over .label { margin: 0; }
+      .languages {
+        justify-content: flex-end;
+        margin-bottom: 14px;
+      }
+
+      /* Footer bar */
+      footer {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 42px 18px;
+        background: linear-gradient(180deg, rgba(18, 23, 34, 0.65) 0%, rgba(12, 16, 23, 0.96) 100%);
+        border-top: 1px solid var(--line-subtle);
+        box-shadow: var(--specular-top);
+      }
+      footer .space { flex: 1; min-width: 0; }
+      footer .problem { margin: 0; text-align: right; }
+      footer .problem.good { color: var(--jade); }
+
+      /* Elevated surfaces & status boxes */
+      .portrait { object-fit: contain; align-self: center; }
+      .box {
+        margin: 12px 0;
+        padding: 14px 16px;
+        border: 1px solid var(--line-mid);
+        border-radius: 13px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.048) 0%, rgba(255, 255, 255, 0.025) 100%);
+        box-shadow: var(--specular-top);
+      }
+      .box p { margin: 0; user-select: text; }
+      .state { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; color: var(--text-secondary); }
+      .empty {
+        display: grid;
+        justify-items: center;
+        text-align: center;
+        gap: 10px;
+        padding: 58px 22px;
+        border: 1.5px dashed var(--line-strong);
+        border-radius: 16px;
+        background: radial-gradient(70% 70% at 50% 30%, rgba(224, 154, 70, 0.07) 0%, transparent 70%);
+      }
+      .steps { margin: 0 0 14px; padding-left: 22px; color: var(--text-secondary); }
+      .steps li { padding: 3px 0; }
+
+      /* Install stages */
+      .stages { margin: 0 0 8px; padding: 0; list-style: none; }
+      .stages li {
+        display: grid;
+        grid-template-columns: 22px 1fr;
+        gap: 0 10px;
+        padding: 6px 0;
+        color: var(--text-muted);
+      }
+      .stages li::before { content: "○"; text-align: center; font-family: var(--font-mono); }
+      .stages li.done { color: var(--text-secondary); }
+      .stages li.done::before { content: "✓"; color: var(--jade); }
+      .stages li.now { color: var(--text-primary); font-weight: 560; }
+      .stages li.now::before { content: "●"; color: var(--accent-bright); animation: lantern-breathe 1.3s ease-in-out infinite; }
+      .stages li.failed::before { content: "✕"; color: var(--coral); animation: none; }
+      .stages small { grid-column: 2; color: var(--text-secondary); font-family: var(--font-mono); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
+      progress { width: 100%; height: 6px; margin-top: 6px; appearance: none; border: 0; }
+      .stages progress { grid-column: 2; }
+      progress::-webkit-progress-bar { background: rgba(255, 255, 255, 0.09); border-radius: var(--r-pill); }
+      progress::-webkit-progress-value { background: linear-gradient(90deg, var(--accent-deep), var(--accent-bright)); border-radius: var(--r-pill); }
+
+      pre {
+        max-height: 220px;
+        margin: 0;
+        padding: 12px 14px;
+        overflow: auto;
+        border: 1px solid var(--line-subtle);
+        border-radius: 10px;
+        background: var(--bg-inset);
+        color: var(--text-secondary);
+        font: 11.5px/1.55 var(--font-mono);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        user-select: text;
+      }
+
+      .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); flex: none; box-shadow: 0 0 8px rgba(242, 186, 90, 0.6); }
+      .dot.on { background: var(--jade); box-shadow: 0 0 8px rgba(77, 212, 160, 0.7); }
+      .dot.off { background: var(--coral); box-shadow: 0 0 8px rgba(239, 110, 110, 0.65); }
+      .row { display: flex; gap: 9px; margin-top: 12px; }
+
+      /* Interactive tactile cards */
+      .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(192px, 1fr)); gap: 11px; }
+      .cards.two { grid-template-columns: 1fr 1fr; }
+      .cards.three { grid-template-columns: 1fr 1fr 1.35fr; }
+      .card:disabled { opacity: 0.48; cursor: default; }
+      .card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 14px 15px;
+        border: 1px solid var(--line-mid);
+        border-radius: 13px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.052) 0%, rgba(255, 255, 255, 0.024) 100%);
+        box-shadow: var(--specular-top);
+        color: var(--text-primary);
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-fast), box-shadow var(--t-fast);
+      }
+      .card:hover:not(:disabled) {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.088) 0%, rgba(255, 255, 255, 0.04) 100%);
+        border-color: var(--line-strong);
+        transform: translateY(-1px);
+      }
+      .card strong {
+        font-family: var(--font-display);
+        font-size: 14.5px;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+      }
+      .card span { color: var(--text-secondary); font-size: 12.5px; line-height: 1.44; }
+      .card[aria-pressed="true"] {
+        border-color: var(--accent-line);
+        background:
+          radial-gradient(100% 100% at 0% 0%, var(--accent-soft-strong) 0%, transparent 72%),
+          linear-gradient(180deg, rgba(224, 154, 70, 0.14) 0%, rgba(224, 154, 70, 0.06) 100%);
+        box-shadow: var(--specular-strong), 0 6px 20px -8px var(--accent-glow);
+      }
+      .card[aria-pressed="true"] strong { color: var(--accent-bright); }
+
+      /* Recessed segmented pill controls */
+      .choice {
+        display: grid;
+        grid-template-columns: 174px 1fr;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 0;
+      }
+      .choice .label { margin: 0; }
+      .segments {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 3px;
+        width: fit-content;
+        padding: 3px;
+        border-radius: 11px;
+        background: var(--bg-inset);
+        border: 1px solid var(--line-subtle);
+        box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.42);
+      }
+      .segments:empty { display: none; }
+      .segments button {
+        padding: 5px 13px;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--text-secondary);
+        font: inherit;
+        font-size: 12.5px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast), box-shadow var(--t-fast);
+      }
+      .segments button:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.05); }
+      .segments button[aria-pressed="true"] {
+        border-color: var(--accent-line);
+        background: linear-gradient(180deg, var(--accent-soft-strong) 0%, var(--accent-soft) 100%);
+        color: var(--text-primary);
+        font-weight: 600;
+        box-shadow: var(--specular-top), 0 2px 10px -3px var(--accent-glow);
+      }
+
+      /* Studio-lit 3D model showcase */
+      .model { display: grid; grid-template-columns: 234px 1fr; gap: 26px; }
+      .model .portrait {
+        width: 234px;
+        height: 382px;
+        border: 1px solid var(--accent-line);
+        border-radius: 16px;
+        background:
+          radial-gradient(85% 58% at 50% 24%, rgba(224, 154, 70, 0.18) 0%, transparent 72%),
+          linear-gradient(180deg, #171d2a 0%, #0d111a 100%);
+        box-shadow: var(--specular-strong), var(--shadow-md);
+        padding: 16px 10px;
+      }
+      .model h2:first-child { margin: 4px 0 2px; font-size: 20px; }
+
+      .drawn { display: grid; grid-template-columns: 234px minmax(0, 1fr); gap: 26px; align-items: start; }
+      .drawn > img { width: 234px; border-radius: 14px; border: 1px solid var(--line-mid); box-shadow: var(--shadow-sm); }
+      .outfits { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
+      .outfits .card { width: 100%; padding: 6px 6px 8px; }
+      .outfits img { width: 100%; border-radius: 8px; }
+      #portrait .state { margin: 14px 0 0; }
+      #portrait-draft .row { flex-wrap: wrap; }
+
+      /* Tactile keycap stress letter picker */
+      .letters { display: flex; gap: 4px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+      .letters button, .letters i {
+        min-width: 28px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        background: none;
+        color: var(--text-secondary);
+        font: 620 17px/1 var(--font-display);
+        font-style: normal;
+      }
+      .letters button {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.04));
+        border-color: var(--line-mid);
+        box-shadow: var(--specular-top), 0 2px 0 rgba(0, 0, 0, 0.45);
+        color: var(--text-primary);
+        cursor: pointer;
+        transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-fast);
+      }
+      .letters button:hover { border-color: var(--accent-line); transform: translateY(-1px); }
+      .letters button[aria-pressed="true"] {
+        background: linear-gradient(180deg, var(--accent-hover), var(--accent));
+        border-color: var(--accent-bright);
+        color: var(--accent-ink);
+        box-shadow: 0 4px 14px -2px var(--accent-glow);
+      }
+      .letters small { margin-left: 8px; color: var(--text-muted); font-size: 12px; }
+
+      /* Native-feeling macOS toggle switches */
+      .switch {
+        display: grid;
+        grid-template-columns: 38px 1fr;
+        gap: 2px 12px;
+        align-items: start;
+        padding: 10px 12px;
+        margin: 4px -12px;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: background var(--t-fast);
+      }
+      .switch:hover { background: rgba(255, 255, 255, 0.032); }
+      .switch input[type="checkbox"] {
+        appearance: none;
+        -webkit-appearance: none;
+        position: relative;
+        margin: 1px 0 0;
+        width: 36px;
+        height: 20px;
+        border-radius: var(--r-pill);
+        border: 1px solid var(--line-strong);
+        background: var(--bg-inset);
+        box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55);
+        cursor: pointer;
+        transition: background var(--t-fast), border-color var(--t-fast), box-shadow var(--t-fast);
+      }
+      .switch input[type="checkbox"]::after {
+        content: '';
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #cfd7e6;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+        transition: transform var(--t-fast), background var(--t-fast);
+      }
+      .switch input[type="checkbox"]:checked {
+        background: linear-gradient(180deg, var(--accent-hover), var(--accent));
+        border-color: rgba(255, 224, 178, 0.45);
+        box-shadow: 0 0 12px -2px var(--accent-glow);
+      }
+      .switch input[type="checkbox"]:checked::after {
+        transform: translateX(16px);
+        background: #fff8ee;
+      }
+      .switch input[type="checkbox"]:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 2px var(--bg-base), 0 0 0 4px var(--accent-line);
+      }
+      .switch b { font-weight: 580; color: var(--text-primary); }
+      .switch small { grid-column: 2; color: var(--text-muted); font-size: 12px; line-height: 1.46; }
+
+      details { margin: 8px 0 16px; }
+      summary {
+        color: var(--text-secondary);
+        font-weight: 520;
+        cursor: pointer;
+        padding: 5px 0;
+        transition: color var(--t-fast);
+      }
+      summary:hover { color: var(--text-primary); }
+      details[open] summary { margin-bottom: 10px; color: var(--accent-bright); }
+
+      /* Elevated structured summary table */
+      .summary {
+        display: grid;
+        grid-template-columns: 162px 1fr;
+        gap: 0 16px;
+        margin: 0;
+        padding: 4px 16px;
+        border: 1px solid var(--line-mid);
+        border-radius: 14px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0.02) 100%);
+        box-shadow: var(--specular-top);
+      }
+      .summary dt, .summary dd {
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line-subtle);
+      }
+      .summary dt:nth-last-of-type(1),
+      .summary dd:nth-last-of-type(1) { border-bottom: 0; }
+      .summary dt { color: var(--text-muted); font-size: 12.5px; }
+      .summary dd { margin: 0; color: var(--text-primary); user-select: text; overflow-wrap: anywhere; }
+
+      .same { margin-bottom: 12px; }
+      .voice .field { margin: 12px 0 0; }
+      .voice .row { flex-wrap: wrap; }
+      .voice input[type="range"] { padding: 0; border: 0; background: none; accent-color: var(--accent); box-shadow: none; }
+    </style>
+  </head>
+  <body>
+    <aside class="rail">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M5 17.5h14" stroke="#f7cd8e" stroke-width="1.8" stroke-linecap="round" />
+            <path d="M12 4.5c2.1 2.4 3.4 4.4 3.4 6.4a3.4 3.4 0 1 1-6.8 0c0-2 1.3-4 3.4-6.4Z" fill="#e09a46" stroke="#f7cd8e" stroke-width="1.3" />
+            <circle cx="12" cy="11.4" r="1.2" fill="#fff7e8" />
+          </svg>
+        </div>
+        <span class="brand-title">Ledgewick</span>
+      </div>
+      <div class="brand-track" aria-hidden="true"><div class="brand-fill" id="step-fill"></div></div>
+      <nav id="steps" data-label="setup.window"></nav>
+    </aside>
+    <div class="page">
+      <div class="drag"></div>
+      <main id="main">
+        <section data-step="server">
+          <div class="over languages"><span class="label" data-text="setup.language"></span><div class="segments" id="language"></div></div>
+          <h1 id="hello"></h1>
+          <p class="lead" id="hello-text"></p>
+          <div id="choose-server">
+            <div class="over">
+              <h2 style="margin: 0" data-text="setup.server.title"></h2>
+              <button class="btn small" id="search-again" data-text="setup.server.again"></button>
+            </div>
+            <p class="state"><span class="dot" id="server-dot"></span><span id="server-state"></span></p>
+            <div class="cards" id="servers"></div>
+            <div class="box" id="server-code" hidden>
+              <p id="server-code-hint"></p>
+              <div class="row">
+                <input id="code" spellcheck="false" autocomplete="off" data-label="setup.server.code.field" data-placeholder="setup.server.code.field" />
+                <button class="btn" id="use-code" data-text="setup.server.check"></button>
+              </div>
+            </div>
+            <div class="box" id="server-language" hidden>
+              <p id="server-language-text"></p>
+              <progress id="language-progress" hidden></progress>
+              <div class="row"><button class="btn main" id="change-language" data-text="setup.language.change"></button></div>
+            </div>
+            <details>
+              <summary data-text="setup.server.by-hand"></summary>
+              <div class="row">
+                <input id="address" spellcheck="false" autocomplete="off" placeholder="192.168.1.5:12393" data-label="setup.server.address" />
+                <button class="btn" id="connect" data-text="setup.server.check"></button>
+              </div>
+              <span class="hint" data-text="setup.server.hint"></span>
+            </details>
+            <h2 data-text="install.title"></h2>
+            <p data-text="install.lead"></p>
+            <div class="cards two">
+              <button class="card" id="install-here"><strong data-text="install.here"></strong><span data-text="install.here.about"></span></button>
+              <button class="card" id="install-there"><strong data-text="install.there"></strong><span data-text="install.there.about"></span></button>
+            </div>
+          </div>
+
+          <div id="new-server" hidden>
+            <button class="btn small" id="install-back" data-text="install.back"></button>
+            <h2 id="new-server-title"></h2>
+            <form id="there" hidden>
+              <p data-elsewhere data-text="install.there.lead"></p>
+              <div class="segments same" id="computers" data-elsewhere></div>
+              <label class="field" data-elsewhere><span data-text="install.computer"></span><input id="computer-host" spellcheck="false" autocomplete="off" placeholder="192.168.1.5" /></label>
+              <div class="pair">
+                <label class="field" data-elsewhere><span data-text="install.user"></span><input id="computer-user" spellcheck="false" autocomplete="off" /></label>
+                <label class="field"><span data-text="install.password"></span><input id="computer-password" type="password" autocomplete="off" /></label>
+              </div>
+              <span class="hint" style="margin: -8px 0 14px" data-elsewhere data-text="install.password.hint"></span>
+              <button class="btn" id="look" data-text="install.look"></button>
+            </form>
+            <p id="looking" style="margin-top: 14px" hidden data-text="install.looking"></p>
+            <div id="computer" style="margin-top: 14px" hidden>
+              <dl class="summary box" id="computer-facts"></dl>
+              <h2 data-text="install.model"></h2>
+              <div class="cards" id="talk-models"></div>
+              <button class="btn main" id="install" style="margin-top: 18px" data-text="install.start"></button>
+            </div>
+          </div>
+
+          <div id="installing" hidden>
+            <h2 id="installing-title"></h2>
+            <p data-text="install.time"></p>
+            <ol class="stages" id="stages"></ol>
+            <div class="row">
+              <button class="btn" id="install-stop" data-text="install.stop"></button>
+              <button class="btn main" id="install-again" data-text="install.again"></button>
+              <button class="btn" id="install-leave" data-text="install.back"></button>
+            </div>
+            <details>
+              <summary data-text="install.details"></summary>
+              <pre id="install-lines"></pre>
+            </details>
+          </div>
+        </section>
+
+        <section data-step="model" hidden>
+          <h1 data-text="setup.model.title"></h1>
+          <p class="lead" data-text="setup.model.lead"></p>
+          <div class="model" id="model">
+            <img class="portrait" alt="" hidden />
+            <div>
+              <h2 id="model-name"></h2>
+              <p id="model-size"></p>
+              <div class="row" style="margin-top: 0">
+                <button class="btn" id="dress" data-text="setup.model.dress"></button>
+                <button class="btn" id="other-model" data-text="setup.model.other"></button>
+              </div>
+              <h2 data-text="setup.model.height"></h2>
+              <div class="segments" data-app="height" data-number>
+                <button data-value="440" data-text="menu.size.small"></button>
+                <button data-value="640" data-text="menu.size.medium"></button>
+                <button data-value="900" data-text="menu.size.big"></button>
+              </div>
+              <h2 data-text="setup.model.place"></h2>
+              <label class="switch"><input type="checkbox" data-app="roam" /><b data-text="setup.model.roam"></b><small data-text="setup.model.roam.hint"></small></label>
+            </div>
+          </div>
+          <div id="portrait" hidden>
+            <h2 data-text="setup.portrait"></h2>
+            <p data-text="setup.portrait.lead"></p>
+            <p id="portrait-later" data-text="setup.portrait.later" hidden></p>
+            <p id="portrait-other" data-text="setup.portrait.other" hidden></p>
+            <div class="drawn" id="portrait-now" hidden>
+              <img id="portrait-picture" alt="" />
+              <div>
+                <span class="label" data-text="setup.portrait.outfits"></span>
+                <div class="outfits" id="outfits"></div>
+                <div class="row">
+                  <input id="outfit-words" data-placeholder="setup.portrait.outfit.hint" maxlength="500" />
+                  <button class="btn" id="outfit-draw" data-text="setup.portrait.draw"></button>
+                </div>
+                <div class="row"><button class="btn" id="portrait-correct" data-text="setup.portrait.correct"></button></div>
+              </div>
+            </div>
+            <div class="drawn" id="portrait-draft" hidden>
+              <img id="draft-picture" alt="" hidden />
+              <div>
+                <label class="field"><span data-text="setup.portrait.look"></span><textarea id="draft-look" class="tall" maxlength="3000"></textarea></label>
+                <label class="field"><span data-text="setup.portrait.clothes"></span><textarea id="draft-clothes" maxlength="1000"></textarea></label>
+                <label class="field"><span data-text="setup.portrait.words"></span><input id="draft-words" data-placeholder="setup.portrait.words.hint" maxlength="500" /></label>
+                <div class="row">
+                  <button class="btn main" id="draft-accept" data-text="setup.portrait.accept"></button>
+                  <button class="btn" id="draft-again" data-text="setup.portrait.again"></button>
+                  <button class="btn link" id="draft-cancel" data-text="setup.portrait.cancel"></button>
+                </div>
+              </div>
+            </div>
+            <p class="problem" id="portrait-problem" hidden></p>
+            <div class="state" id="portrait-busy" hidden>
+              <span class="dot"></span><span id="portrait-doing"></span>
+              <button class="btn small" id="portrait-stop" data-text="install.stop"></button>
+            </div>
+            <div class="row"><button class="btn" id="portrait-make"></button></div>
+          </div>
+          <div class="empty" id="no-model" hidden>
+            <button class="btn main" id="choose-model" data-text="menu.model"></button>
+            <span class="hint" data-text="setup.model.none"></span>
+            <button class="btn" id="ready-model" data-text="setup.model.ready"></button>
+            <span class="hint" data-text="setup.model.ready.hint"></span>
+          </div>
+          <details>
+            <summary data-text="setup.model.own"></summary>
+            <p data-text="setup.model.own.lead"></p>
+            <ol class="steps">
+              <li data-text="setup.model.own.install"></li>
+              <li data-text="setup.model.own.make"></li>
+              <li data-text="setup.model.own.export"></li>
+              <li data-text="setup.model.own.open"></li>
+            </ol>
+            <div class="row">
+              <button class="btn" id="vroid" data-text="setup.model.own.site"></button>
+              <button class="btn" id="made-model" data-text="setup.model.own.choose"></button>
+            </div>
+          </details>
+        </section>
+
+        <section data-step="name" hidden>
+          <h1 data-text="setup.name.title"></h1>
+          <p class="lead" data-text="setup.name.lead"></p>
+          <div class="cards three" id="kind">
+            <button class="card" data-value="woman"><strong data-text="setup.kind.woman"></strong></button>
+            <button class="card" data-value="man"><strong data-text="setup.kind.man"></strong></button>
+            <button class="card" data-value="other"><strong data-text="setup.kind.other"></strong></button>
+          </div>
+          <div class="pair" id="other-kind" style="margin-top: 16px" hidden>
+            <label class="field"><span data-text="setup.kind.who"></span><input id="kind-who" maxlength="60" data-placeholder="setup.kind.who.placeholder" /></label>
+            <div class="field">
+              <span data-text="setup.kind.gender"></span>
+              <div class="segments" id="gender">
+                <button data-value="female" data-text="setup.kind.gender.she"></button>
+                <button data-value="male" data-text="setup.kind.gender.he"></button>
+              </div>
+            </div>
+          </div>
+          <label class="field" style="margin-top: 16px">
+            <span data-text="setup.name.field"></span>
+            <input class="big" id="her-name" maxlength="60" spellcheck="false" />
+            <span class="hint" id="name-hint" data-text="setup.name.hint"></span>
+            <span class="hint" id="her-forms"></span>
+          </label>
+          <details>
+            <summary data-text="setup.more"></summary>
+            <div class="pair">
+              <label class="field"><span data-text="setup.name.to"></span><input id="her-to" spellcheck="false" /></label>
+              <label class="field"><span data-text="setup.name.with"></span><input id="her-with" spellcheck="false" /></label>
+            </div>
+            <label class="field">
+              <span data-text="setup.name.latin"></span>
+              <input id="her-latin" spellcheck="false" />
+              <span class="hint" data-text="setup.name.latin.hint"></span>
+            </label>
+            <label class="field">
+              <span data-text="setup.name.heard"></span>
+              <input id="her-heard" spellcheck="false" />
+              <span class="hint" data-text="setup.name.heard.hint"></span>
+            </label>
+          </details>
+        </section>
+
+        <section data-step="character" hidden>
+          <h1 data-text="setup.character.title"></h1>
+          <p class="lead" data-text="setup.character.lead"></p>
+          <div class="cards" id="ready"></div>
+          <h2 data-text="setup.character.manner"></h2>
+          <div id="manner"></div>
+          <h2 data-text="setup.character.text"></h2>
+          <div class="over">
+            <p style="margin: 0" data-text="setup.character.text.hint"></p>
+            <button class="btn small" data-file="usual" data-text="setup.character.file"></button>
+          </div>
+          <textarea class="tall" id="usual" data-label="setup.character.text" data-placeholder="setup.character.text.placeholder"></textarea>
+          <div class="pair" style="margin-top: 16px">
+            <label class="field"><span data-text="setup.character.interests"></span><textarea id="interests" data-placeholder="setup.character.interests.placeholder"></textarea></label>
+            <label class="field"><span data-text="setup.character.avoid"></span><textarea id="avoid" data-placeholder="setup.character.avoid.placeholder"></textarea></label>
+          </div>
+          <h2 data-text="setup.character.incognito"></h2>
+          <p data-text="setup.character.incognito.hint"></p>
+          <div class="segments same" id="incognito-same">
+            <button data-value="same" data-text="setup.character.incognito.same"></button>
+            <button data-value="other" data-text="setup.character.incognito.other"></button>
+          </div>
+          <div id="incognito-own" hidden>
+            <div class="over"><span class="label" data-text="setup.character.incognito.text"></span>
+              <button class="btn small" data-file="incognito" data-text="setup.character.file"></button></div>
+            <textarea class="tall" id="incognito" data-label="setup.character.incognito.text"></textarea>
+          </div>
+        </section>
+
+        <section data-step="voice" hidden>
+          <h1 data-text="setup.voice.title"></h1>
+          <p class="lead" data-text="setup.voice.lead"></p>
+          <div class="box" id="voice-install">
+            <p data-text="setup.voice.install.text"></p>
+            <div class="row"><button class="btn small" id="install-voice" data-text="setup.voice.install"></button></div>
+          </div>
+          <div id="voices"></div>
+          <div class="choice" id="voice-engine"><span class="label" data-text="setup.talk.speaks"></span>
+            <div class="segments" data-app="voiceEngine">
+              <button data-value="mlx" data-text="setup.talk.speaks.mac"></button>
+              <button data-value="server" data-text="setup.talk.speaks.server"></button>
+            </div>
+          </div>
+          <span class="hint" data-text="setup.voice.rights"></span>
+        </section>
+        <section data-step="you" hidden>
+          <h1 data-text="setup.you.title"></h1>
+          <p class="lead" data-text="setup.you.lead"></p>
+          <div class="pair">
+            <label class="field"><span data-text="setup.you.name"></span><input id="your-name" maxlength="60" /></label>
+            <div class="field">
+              <span data-text="setup.you.pronoun"></span>
+              <div class="segments" id="pronoun">
+                <button data-value="him" data-text="setup.you.pronoun.him"></button>
+                <button data-value="her" data-text="setup.you.pronoun.her"></button>
+                <button data-value="them" data-text="setup.you.pronoun.them"></button>
+              </div>
+            </div>
+          </div>
+          <div class="field" id="stress" hidden>
+            <span data-text="setup.you.stress"></span>
+            <div class="letters" id="letters"></div>
+          </div>
+          <h2 data-text="setup.you.home"></h2>
+          <div class="pair">
+            <label class="field"><span data-text="setup.you.country"></span><select id="country"></select></label>
+            <label class="field"><span data-text="setup.you.zone"></span><select id="zone"></select></label>
+            <label class="field"><span data-text="setup.you.town"></span><input id="town" /></label>
+            <label class="field"><span data-text="setup.you.town.local"></span><input id="town-local" spellcheck="false" /></label>
+          </div>
+          <h2 data-text="setup.you.about"></h2>
+          <p id="about-hint"></p>
+          <div class="pair">
+            <label class="field"><span data-text="setup.you.work"></span><textarea data-about="setup.you.work" data-placeholder="setup.you.work.placeholder"></textarea></label>
+            <label class="field"><span data-text="setup.you.people"></span><textarea data-about="setup.you.people" data-placeholder="setup.you.people.placeholder"></textarea></label>
+            <label class="field"><span data-text="setup.you.likes"></span><textarea data-about="setup.you.likes" data-placeholder="setup.you.likes.placeholder"></textarea></label>
+            <label class="field"><span data-text="setup.you.important"></span><textarea data-about="setup.you.important" data-placeholder="setup.you.important.placeholder"></textarea></label>
+            <label class="field"><span data-text="setup.you.birthday"></span><input data-about="setup.you.birthday" data-placeholder="setup.you.birthday.placeholder" /></label>
+          </div>
+          <h2 data-text="setup.you.private"></h2>
+          <label class="field">
+            <span data-text="setup.you.private.names"></span>
+            <input id="private-names" spellcheck="false" data-placeholder="setup.you.private.placeholder" />
+            <span class="hint" data-text="setup.you.private.hint"></span>
+          </label>
+          <details>
+            <summary data-text="setup.more"></summary>
+            <label class="field"><span data-text="setup.you.signature"></span><input id="signature" /><span class="hint" data-text="setup.you.signature.hint"></span></label>
+            <div class="pair">
+              <label class="field"><span data-text="setup.you.emergency"></span><input id="emergency" inputmode="tel" /></label>
+              <label class="field"><span data-text="setup.you.in-country"></span><input id="in-country" /></label>
+              <label class="field"><span data-text="setup.you.town.heard"></span><input id="town-heard" spellcheck="false" /></label>
+              <label class="field"><span data-text="setup.you.swedish"></span>
+                <select id="swedish"><option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option></select></label>
+            </div>
+          </details>
+        </section>
+
+        <section data-step="talk" hidden>
+          <h1 data-text="setup.talk.title"></h1>
+          <p class="lead" data-text="setup.talk.lead"></p>
+          <div class="choice"><span class="label" data-text="menu.talk-mode"></span>
+            <div class="segments" data-app="talkMode">
+              <button data-value="voice" data-text="setup.talk.voice"></button>
+              <button data-value="text_voice" data-text="setup.talk.text_voice"></button>
+              <button data-value="text" data-text="setup.talk.text"></button>
+            </div>
+          </div>
+          <label class="switch"><input type="checkbox" data-app="headphones" /><b data-text="menu.headphones"></b><small data-text="setup.talk.headphones.hint"></small></label>
+          <h2 data-text="setup.talk.first"></h2>
+          <label class="switch"><input type="checkbox" data-app="proactive" /><b data-text="setup.talk.proactive"></b><small data-text="setup.talk.proactive.hint"></small></label>
+          <div class="choice" id="pause"><span class="label" data-text="setup.talk.pause"></span>
+            <div class="segments" data-app="proactiveMinutes" data-number>
+              <button data-value="5" data-text="menu.minutes.5"></button>
+              <button data-value="10" data-text="menu.minutes.10"></button>
+              <button data-value="20" data-text="menu.minutes.20"></button>
+              <button data-value="40" data-text="menu.minutes.40"></button>
+            </div>
+          </div>
+          <label class="switch"><input type="checkbox" data-app="tease" /><b data-text="setup.talk.tease"></b><small data-text="setup.talk.tease.hint"></small></label>
+          <h2 data-text="setup.talk.mac"></h2>
+          <label class="switch"><input type="checkbox" data-app="seeScreen" /><b data-text="setup.talk.screen"></b><small data-text="setup.talk.screen.hint"></small></label>
+          <label class="switch"><input type="checkbox" data-app="macTools" /><b data-text="setup.talk.tools"></b><small data-text="setup.talk.tools.hint"></small></label>
+          <div class="choice" id="confirm"><span class="label" data-text="access.confirm"></span>
+            <div class="segments" data-app="confirmMode">
+              <button data-value="smart" data-text="setup.talk.confirm.smart"></button>
+              <button data-value="strict" data-text="setup.talk.confirm.strict"></button>
+              <button data-value="autonomous" data-text="setup.talk.confirm.autonomous"></button>
+            </div>
+          </div>
+          <div class="choice"><span class="label" data-text="setup.talk.search"></span>
+            <div class="segments" data-app="search">
+              <button data-value="" data-text="setup.talk.search.off"></button>
+              <button data-value="gemini">Gemini</button>
+              <button data-value="claude">Claude</button>
+            </div>
+          </div>
+          <span class="hint" data-text="setup.talk.search.hint"></span>
+        </section>
+
+        <section data-step="done" hidden>
+          <h1 data-text="setup.done.title"></h1>
+          <p class="lead" id="done-lead"></p>
+          <dl class="summary" id="summary"></dl>
+        </section>
+      </main>
+      <footer>
+        <button class="btn link" id="later" data-text="setup.later"></button>
+        <div class="space"><p class="problem" id="problem" role="alert" hidden></p></div>
+        <button class="btn" id="back" data-text="setup.back"></button>
+        <button class="btn main" id="next"></button>
+      </footer>
+    </div>
+    <script type="module" src="./setup.ts"></script>
+  </body>
+</html>

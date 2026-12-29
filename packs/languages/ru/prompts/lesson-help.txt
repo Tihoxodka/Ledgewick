@@ -1,0 +1,6 @@
+En rysktalande elev övar svenska med sin lärare. Eleven sa något på ryska, eller sa ett ryskt ord mitt i en svensk mening. Vad vill eleven?
+slag:
+- ord: eleven vill veta vad ett ryskt ord eller kort uttryck heter på svenska, eller saknar ett ord mitt i sin mening;
+- mening: eleven vill säga en hel mening på svenska och vet inte hur;
+- annat: allt annat, till exempel vad ett svenskt ord betyder, en fråga om en regel eller vanligt prat.
+svenska: för ord det vanligaste svenska ordet i grundform, substantiv med rätt artikel framför: en sked, en bil, ett bord, ett paraply. För mening bara meningen som eleven vill säga, på enkel svenska: «Я не знаю, как сказать, что я устал» blir Jag är trött. För annat tom.

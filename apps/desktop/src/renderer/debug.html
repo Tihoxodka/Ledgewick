@@ -1,0 +1,460 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'" />
+  <title>Ledgewick — Live Inspector</title>
+  <link rel="stylesheet" href="./theme.css" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font: 12px/1.45 var(--font-sans);
+      overflow: hidden;
+      user-select: text;
+      -webkit-font-smoothing: antialiased;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      background:
+        radial-gradient(60% 30% at 15% 0%, rgba(224, 154, 70, 0.08) 0%, transparent 70%),
+        var(--bg-base);
+    }
+
+    header {
+      -webkit-app-region: drag;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px 10px 78px;
+      background: linear-gradient(180deg, #141a26 0%, #101520 100%);
+      border-bottom: 1px solid var(--line-subtle);
+      box-shadow: var(--specular-top);
+      flex-shrink: 0;
+    }
+    header > * { -webkit-app-region: no-drag; }
+    .title {
+      font-family: var(--font-display);
+      font-weight: 680;
+      font-size: 13.5px;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      -webkit-app-region: drag;
+    }
+    .status-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      flex: 1;
+      min-width: 0;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: var(--r-pill);
+      background: var(--bg-inset);
+      border: 1px solid var(--line-mid);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .pill.ok { color: var(--jade); border-color: var(--jade-line); background: var(--jade-soft); }
+    .pill.warn { color: var(--amber); border-color: rgba(242, 186, 90, 0.4); background: var(--amber-soft); }
+    .pill.err { color: var(--coral); border-color: var(--coral-line); background: var(--coral-soft); }
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 6px currentColor;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--line-subtle);
+      flex-shrink: 0;
+    }
+    .group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    button, select, input[type="text"], input[type="search"] {
+      font: inherit;
+      color: var(--text-primary);
+      background: var(--bg-inset);
+      border: 1px solid var(--line-mid);
+      border-radius: var(--r-sm);
+      padding: 5px 10px;
+      outline: none;
+      transition: background var(--t-fast), border-color var(--t-fast), box-shadow var(--t-fast), color var(--t-fast);
+    }
+    input[type="text"]:focus, input[type="search"]:focus, select:focus {
+      border-color: var(--accent-line);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+    button {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.035));
+      box-shadow: var(--specular-top);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button:hover { background: rgba(255, 255, 255, 0.11); border-color: var(--line-strong); }
+    button.primary {
+      background: linear-gradient(180deg, var(--accent-soft-strong), var(--accent-soft));
+      border-color: var(--accent-line);
+      color: var(--accent-bright);
+      font-weight: 560;
+    }
+    button.primary:hover { background: rgba(224, 154, 70, 0.3); }
+    button.bug {
+      background: var(--coral-soft);
+      border-color: var(--coral-line);
+      color: #ffb2b2;
+      font-weight: 560;
+    }
+    button.bug:hover { background: rgba(239, 110, 110, 0.28); }
+
+    button.chip {
+      padding: 3px 9px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      border-radius: 6px;
+    }
+    button.chip:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.06); }
+    button.chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-line);
+      color: var(--accent-bright);
+      font-weight: 600;
+    }
+
+    label.toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      user-select: none;
+    }
+    label.toggle input[type="checkbox"] {
+      appearance: none;
+      -webkit-appearance: none;
+      position: relative;
+      width: 28px;
+      height: 16px;
+      margin: 0;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--line-strong);
+      background: var(--bg-inset);
+      cursor: pointer;
+      transition: background var(--t-fast), border-color var(--t-fast);
+    }
+    label.toggle input[type="checkbox"]::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #b8c2d6;
+      transition: transform var(--t-fast), background var(--t-fast);
+    }
+    label.toggle input[type="checkbox"]:checked {
+      background: var(--accent);
+      border-color: var(--accent-bright);
+    }
+    label.toggle input[type="checkbox"]:checked::after {
+      transform: translateX(12px);
+      background: #fff8ee;
+    }
+
+    input[type="text"], input[type="search"] { min-width: 140px; }
+    #search { flex: 1; min-width: 150px; }
+    #bugNote { width: 170px; }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      background: rgba(8, 11, 17, 0.72);
+      border-bottom: 1px solid var(--line-subtle);
+      flex-shrink: 0;
+    }
+    .filters .group {
+      padding: 2px;
+      border-radius: 8px;
+      background: var(--bg-inset);
+      border: 1px solid var(--line-subtle);
+      gap: 2px;
+    }
+    .trace-filter {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--sky-soft);
+      border: 1px solid rgba(102, 194, 237, 0.45);
+      color: var(--sky);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .trace-filter.visible { display: inline-flex; }
+
+    #feed {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 10px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+    #feed::-webkit-scrollbar { width: 8px; }
+    #feed::-webkit-scrollbar-thumb {
+      background: rgba(214, 226, 248, 0.14);
+      border-radius: var(--r-pill);
+      border: 2px solid transparent;
+      background-clip: content-box;
+    }
+
+    .row {
+      border-radius: 7px;
+      padding: 4px 8px;
+      border: 1px solid transparent;
+      border-left: 2px solid transparent;
+      margin-bottom: 2px;
+      transition: background var(--t-fast);
+    }
+    .row:hover { background: rgba(255, 255, 255, 0.036); }
+    .row.level-warn { background: rgba(242, 186, 90, 0.07); border-color: rgba(242, 186, 90, 0.16); border-left-color: var(--amber); }
+    .row.level-error { background: rgba(239, 110, 110, 0.1); border-color: rgba(239, 110, 110, 0.24); border-left-color: var(--coral); }
+    .row.cat-bug { background: rgba(239, 110, 110, 0.12); border-color: rgba(239, 110, 110, 0.34); border-left-color: #ff8e8e; }
+    .row-head {
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+      cursor: pointer;
+    }
+    .ts { color: var(--text-muted); flex-shrink: 0; font-variant-numeric: tabular-nums; }
+    .side {
+      font-weight: 700;
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+    .side.client { background: var(--sky-soft); color: var(--sky); }
+    .side.server { background: var(--lavender-soft); color: var(--lavender); }
+    .cat {
+      font-weight: 600;
+      color: var(--accent-bright);
+      flex-shrink: 0;
+    }
+    .row.level-error .cat { color: var(--coral); }
+    .row.level-warn .cat { color: var(--amber); }
+    .row.cat-bug .cat { color: #ff9c9c; }
+    .trace {
+      color: var(--sky);
+      background: var(--sky-soft);
+      padding: 0 5px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .trace:hover { text-decoration: underline; }
+    .ms {
+      color: var(--jade);
+      font-size: 10.5px;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .ms.slow { color: var(--amber); }
+    .ms.very-slow { color: var(--coral); }
+    .msg {
+      color: var(--text-primary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+      min-width: 0;
+    }
+    .row.expanded .msg { white-space: pre-wrap; word-break: break-word; }
+    .details {
+      display: none;
+      margin: 6px 0 3px 20px;
+      padding: 8px 10px;
+      background: var(--bg-inset);
+      border: 1px solid var(--line-mid);
+      border-radius: 8px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #cbd5e1;
+      max-height: 280px;
+      overflow: auto;
+    }
+    .row.expanded .details { display: block; }
+    .empty {
+      color: var(--text-muted);
+      text-align: center;
+      padding: 44px 20px;
+    }
+
+    details.tester {
+      flex-shrink: 0;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--line-subtle);
+      box-shadow: var(--specular-top);
+      padding: 7px 12px;
+    }
+    details.tester summary {
+      cursor: pointer;
+      color: var(--text-secondary);
+      font-weight: 600;
+      user-select: none;
+      list-style: none;
+    }
+    details.tester[open] summary { color: var(--accent-bright); margin-bottom: 8px; }
+    .tester-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    #toolArgs {
+      flex: 1;
+      font-family: var(--font-mono);
+    }
+    #toolOut {
+      margin: 6px 0 0;
+      padding: 8px 10px;
+      background: var(--bg-inset);
+      border: 1px solid var(--line-mid);
+      border-radius: 8px;
+      max-height: 150px;
+      overflow: auto;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      white-space: pre-wrap;
+      display: none;
+    }
+    #toast {
+      position: fixed;
+      right: 14px;
+      bottom: 44px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--accent-line);
+      box-shadow: var(--specular-top), var(--shadow-sm);
+      color: var(--text-primary);
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 11.5px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s;
+    }
+    #toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">Live Inspector</div>
+    <div class="status-pills" id="statusPills"></div>
+    <label class="toggle" data-title="inspector.logs.title">
+      <input type="checkbox" id="debugMode" />
+      <span data-text="inspector.logs"></span>
+    </label>
+  </header>
+
+  <div class="toolbar">
+    <div class="group">
+      <input type="text" id="bugNote" data-placeholder="inspector.bug.note" />
+      <button class="bug" id="btnBug" data-title="inspector.bug.title" data-text="inspector.bug"></button>
+    </div>
+    <div class="group">
+      <button class="primary" id="btnCopy" data-text="inspector.copy"></button>
+      <button id="btnLogs" data-text="inspector.folder"></button>
+      <button id="btnClear" data-text="inspector.clear"></button>
+    </div>
+    <input type="search" id="search" data-placeholder="inspector.search" />
+    <label class="toggle">
+      <input type="checkbox" id="autoScroll" checked />
+      <span data-text="inspector.scroll"></span>
+    </label>
+  </div>
+
+  <div class="filters">
+    <div class="group" id="sideFilters">
+      <button class="chip active" data-side="all" data-text="inspector.side.all"></button>
+      <button class="chip" data-side="client">Mac</button>
+      <button class="chip" data-side="server" data-text="inspector.side.server"></button>
+    </div>
+    <div class="group" id="catFilters">
+      <button class="chip active" data-cat="all" data-text="inspector.category.all"></button>
+      <button class="chip" data-cat="mac_tools">mac_tools</button>
+      <button class="chip" data-cat="turn">turn</button>
+      <button class="chip" data-cat="llm">llm</button>
+      <button class="chip" data-cat="tts">tts</button>
+      <button class="chip" data-cat="watch">watch</button>
+      <button class="chip" data-cat="search">search</button>
+      <button class="chip" data-cat="ws">ws</button>
+      <button class="chip" data-cat="ui">ui</button>
+      <button class="chip" data-cat="bug">bug</button>
+    </div>
+    <div class="group" id="levelFilters">
+      <button class="chip active" data-level="all" data-text="inspector.level.all"></button>
+      <button class="chip" data-level="warn+">Warn+</button>
+      <button class="chip" data-level="error" data-text="inspector.level.errors"></button>
+    </div>
+    <span class="trace-filter" id="traceFilter" data-title="inspector.trace.reset"></span>
+    <span style="margin-left:auto;color:var(--text-muted);font-family:var(--font-mono);font-size:11px" id="counter" data-text="inspector.events.none"></span>
+  </div>
+
+  <div id="feed"><div class="empty" data-text="inspector.waiting"></div></div>
+
+  <details class="tester">
+    <summary data-text="inspector.tool"></summary>
+    <div class="tester-row">
+      <select id="toolName">
+        <option value="safari_tabs">safari_tabs</option>
+        <option value="safari_page">safari_page</option>
+        <option value="mail_current">mail_current</option>
+        <option value="mail_search">mail_search</option>
+        <option value="reminders_list">reminders_list</option>
+        <option value="calendar_list">calendar_list</option>
+        <option value="messages_search">messages_search</option>
+        <option value="fs_list">fs_list</option>
+        <option value="ui_inspect">ui_inspect</option>
+      </select>
+      <input type="text" id="toolArgs" value="{}" data-placeholder="inspector.tool.arguments" />
+      <button class="primary" id="btnRunTool" data-text="inspector.tool.run"></button>
+    </div>
+    <pre id="toolOut"></pre>
+  </details>
+
+  <div id="toast"></div>
+  <script type="module" src="./debug.ts"></script>
+</body>
+</html>

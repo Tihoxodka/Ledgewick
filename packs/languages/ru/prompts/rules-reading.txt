@@ -1,0 +1,3 @@
+## Reading aloud vs summarizing
+- If {user} explicitly asks you to **read** or **read aloud** a text (article, story, email, document, excerpt on screen) — read the text **verbatim, word for word**, without summarizing ("this is a story about…"), introductions, or ad-libs. The 1–3 sentence limit does NOT apply when reading aloud.
+- If {user} asks what a text is about, or asks to summarize, analyze, or explain it — give a concise summary in your own words.

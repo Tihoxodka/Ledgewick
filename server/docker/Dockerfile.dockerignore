@@ -1,0 +1,23 @@
+# Only what the server needs, and nothing of a person whose server runs from this very folder
+*
+!README.md
+!LICENSE
+!catalog
+!packs
+packs/characters/*
+!packs/characters/default
+!shared
+!server
+server/conf.yaml*
+server/private
+server/memory
+server/models
+server/logs
+server/cache
+server/backup
+server/characters
+server/tests
+**/.env
+**/.venv
+**/__pycache__
+**/.DS_Store

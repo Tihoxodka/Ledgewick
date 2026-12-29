@@ -1,0 +1,5 @@
+Below are entries of a voice companion about a user called {name}, in brackets the day when they said it. Decide the kind of each entry.
+{kinds}
+Return each entry once, id is its number.
+
+{records}

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="{language}">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-text="heading"></title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.45 system-ui, sans-serif; max-width: 48rem; margin: 2rem auto; padding: 0 1rem; }
+  input[type=search] { font: inherit; width: 100%; box-sizing: border-box; padding: .5rem .7rem; margin: .5rem 0 1.2rem; }
+  h2 { margin-top: 2rem; font-size: 1.1rem; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { display: flex; gap: .75rem; align-items: start; padding: .6rem 0; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+  li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  small, .note { opacity: .7; }
+  .note { margin: 0 0 .5rem; font-size: .875rem; }
+  details { font-size: .875rem; opacity: .8; }
+  li > button { flex: none; }
+  @media (max-width: 36rem) { li { flex-wrap: wrap; } li > div { flex-basis: 100%; } }
+  button { font: inherit; font-size: .875rem; }
+  [role=alert]:empty { display: none; }
+</style>
+<h1 id="title" data-text="heading"></h1>
+<p role="alert" id="error"></p>
+<input type="search" id="q">
+<h2 data-text="about"></h2>
+<p class="note" data-text="about-note"></p>
+<ul id="about"></ul>
+<h2 data-text="plans"></h2>
+<p class="note" data-text="plans-note"></p>
+<ul id="plan"></ul>
+<h2 data-text="guesses"></h2>
+<p class="note" data-text="guesses-note"></p>
+<ul id="guesses"></ul>
+<h2 data-text="small"></h2>
+<p class="note" data-text="small-note"></p>
+<ul id="small"></ul>
+<h2 data-text="diary"></h2>
+<p class="note" data-text="diary-note"></p>
+<ul id="diary"></ul>
+<h2 data-text="talks"></h2>
+<p class="note" id="count"></p>
+<ul id="messages"></ul>
+<h2 data-text="asked"></h2>
+<p class="note" id="asked-note"></p>
+<ul id="asked"></ul>
+<h2 data-text="forgotten"></h2>
+<p class="note" id="trash-note"></p>
+<ul id="forgotten"></ul>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
+/** From notes.yaml of the language, see memory_routes.py */
+const TEXTS = {texts};
+const t = (key, values = {}) => TEXTS[key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
+const lang = document.documentElement.lang;
+for (const e of document.querySelectorAll('[data-text]')) e.textContent = t(e.dataset.text);
+$('q').placeholder = t('find');
+$('q').setAttribute('aria-label', t('find-in-memory'));
+
+async function request(url, options) {
+  try {
+    const r = await fetch(url, options);
+    if (!r.ok) throw new Error(r.status);
+    $('error').textContent = '';
+    return await r.json();
+  } catch (e) {
+    $('error').textContent = t('no-answer', { error: e.message });
+  }
+}
+
+async function change(item, action, text = '') {
+  const done = await request(`/memory/${item.kind}/${item.id}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, text }),
+  });
+  if (done) await load();
+}
+
+function row(item) {
+  const li = document.createElement('li');
+  const body = document.createElement('div');
+  body.append(el('div', item.text));
+  if (item.reply) body.append(el('small', t('she-said', { text: item.reply })), document.createElement('br'));
+  if (item.why?.length) {
+    const why = document.createElement('details');
+    why.append(el('summary', t('why')), ...item.why.map((text) => el('div', `— ${text}`)));
+    body.append(why);
+  }
+  const day = (at) => new Date(at.length > 10 ? at : `${at}T12:00`).toLocaleDateString(lang);
+  const about = [day(item.at)];
+  if (item.until) about.push(t('until', { day: day(item.until) }));
+  if (item.done) about.push(t('is-done'));
+  body.append(el('small', about.join(' · ')));
+  li.append(body);
+  const button = (label, act) => {
+    const b = el('button', label);
+    b.setAttribute('aria-label', `${label}: ${item.text}`);
+    b.onclick = act;
+    li.append(b);
+  };
+  if (item.forgotten) {
+    button(t('restore'), () => change(item, 'restore'));
+    button(t('delete'), () => confirm(`${t('sure')}\n\n${item.text}`) && change(item, 'delete'));
+  } else if (item.kind === 'guesses') {
+    button(t('right'), () => change(item, 'right'));
+    button(t('wrong'), () => change(item, 'wrong'));
+  } else {
+    if (item.sort === 'plan') {
+      if (item.done) button(t('undone'), () => change(item, 'undone'));
+      else button(t('done'), () => change(item, 'done'));
+    }
+    if (item.sort === 'about') button(t('to-small'), () => change(item, 'small'));
+    if (item.sort === 'small') button(t('to-about'), () => change(item, 'about'));
+    if (item.kind === 'facts') button(t('edit'), () => {
+      const text = prompt(t('what-is-right'), item.text);
+      if (text?.trim()) change(item, 'edit', text);
+    });
+    button(t('forget'), () => change(item, 'forget'));
+  }
+  return li;
+}
+
+let latest = 0;
+async function load() {
+  const mine = ++latest;
+  const d = await request(`/memory/data?q=${encodeURIComponent($('q').value.trim())}`);
+  if (!d || mine !== latest) return;
+  $('title').textContent = document.title = t('title', { name: d.name });
+  for (const sort of ['about', 'plan', 'small']) d[sort] = d.facts.filter((f) => f.sort === sort);
+  for (const list of ['about', 'plan', 'guesses', 'small', 'diary', 'messages', 'forgotten']) {
+    $(list).replaceChildren(...d[list].map(row));
+    if (!d[list].length) $(list).append(el('li', t('empty')));
+  }
+  $('asked').replaceChildren(...d.asked.map((a) => {
+    const li = el('li', a.text);
+    li.append(el('small', new Date(a.at).toLocaleString(lang, { dateStyle: 'short', timeStyle: 'short' })));
+    return li;
+  }));
+  if (!d.asked.length) $('asked').append(el('li', t('empty')));
+  $('asked-note').textContent = t('asked-note', { days: d.days });
+  $('count').textContent = d.total > d.messages.length
+    ? t('not-all', { shown: d.messages.length, total: d.total }) : '';
+  $('trash-note').textContent = t('forgotten-note', { days: d.days });
+}
+let timer;
+$('q').oninput = () => { clearTimeout(timer); timer = setTimeout(load, 200); };
+load();
+</script>
+</html>

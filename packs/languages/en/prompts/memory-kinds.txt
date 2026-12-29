@@ -1,0 +1,4 @@
+- kind and until, the kind of the fact:
+  about — important for a long time about the user and the people close to them: who they are, family, home, work, studies, tastes and views, and also their lasting requests to the Companion: how to read, answer, address them;
+  plan — what lies ahead of them or what they have to do: a meeting, a visit, a deadline, a promise, a purchase. until: the day as YYYY-MM-DD if it was named, otherwise an empty string;
+  small — the rest: a one-off event, a random topic, a fact not about them, something that is true only "in this situation" or will not matter in a week. For about and small until is an empty string.

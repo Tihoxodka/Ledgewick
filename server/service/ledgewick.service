@@ -1,0 +1,31 @@
+[Unit]
+Description=Ledgewick, the server of the companion
+After=network-online.target tailscaled.service ollama.service nvidia-persistenced.service ledgewick-gpu-clocks.service
+Wants=network-online.target ollama.service
+
+[Service]
+Type=simple
+User={user}
+Group={group}
+WorkingDirectory={server}
+Environment="PYTHONUTF8=1"
+# The lesson needs the CUDA libraries of the environment
+Environment="LD_LIBRARY_PATH={nvidia}/cublas/lib:{nvidia}/cudnn/lib"
+Environment="XDG_CACHE_HOME={server}/cache/xdg"
+Environment="CUDA_CACHE_PATH={server}/cache/nv"
+Environment="HF_XET_CACHE={server}/cache/xdg/huggingface/xet"
+# Without --character: the one made in the window of the first start (private/character)
+ExecStart={server}/.venv/bin/python run_server.py
+Restart=always
+RestartSec=3
+# New logs and copies are readable only by their owner
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=tmpfs
+{home}
+PrivateTmp=yes
+ReadWritePaths={server}/memory {server}/private {server}/logs {server}/cache {server}/models -/run/ledgewick-clocks
+
+[Install]
+WantedBy=multi-user.target

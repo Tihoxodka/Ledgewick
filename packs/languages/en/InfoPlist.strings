@@ -1,0 +1,9 @@
+/* What macOS shows when it asks for a permission: apps/desktop/electron-builder.yml */
+"NSMicrophoneUsageDescription" = "So that you can talk to the character. The sound goes only to your own server.";
+"NSRemindersUsageDescription" = "So that Ledgewick can write down and check your reminders in a list of its own.";
+"NSRemindersFullAccessUsageDescription" = "So that Ledgewick can write down, look at and complete your reminders.";
+"NSContactsUsageDescription" = "So that Ledgewick says a name and not a phone number when it tells about a new message.";
+"NSCalendarsUsageDescription" = "So that Ledgewick sees your schedule and can add events to the Calendar.";
+"NSCalendarsFullAccessUsageDescription" = "So that Ledgewick sees your schedule and can add events to the Calendar.";
+"NSLocalNetworkUsageDescription" = "So that Ledgewick reaches your server directly in your own network. Without it the app cannot find a server there.";
+"NSAppleEventsUsageDescription" = "So that Ledgewick can work with the open macOS apps when you ask.";

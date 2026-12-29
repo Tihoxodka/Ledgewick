@@ -1,0 +1,16 @@
+# What belongs to one computer or one person
+conf.yaml
+/characters/
+/memory/
+/private/
+/backup/
+.env
+
+/models/
+/cache/
+/logs/
+
+.venv/
+__pycache__/
+*.pyc
+.DS_Store

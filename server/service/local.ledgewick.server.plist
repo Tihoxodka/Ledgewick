@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Ledgewick, the server of the companion on the Mac itself -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>local.ledgewick.server</string>
+  <key>ProgramArguments</key>
+  <array><string>{server}/.venv/bin/python</string><string>run_server.py</string></array>
+  <key>WorkingDirectory</key><string>{server}</string>
+  <key>EnvironmentVariables</key><dict><key>PYTHONUTF8</key><string>1</string></dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>Umask</key><integer>63</integer>
+  <!-- She answers aloud: macOS must not slow the server down in the background -->
+  <key>ProcessType</key><string>Interactive</string>
+  <!-- What was said is not written there, see init_logger in run_server.py -->
+  <key>StandardOutPath</key><string>/dev/null</string>
+  <key>StandardErrorPath</key><string>{server}/logs/service.log</string>
+</dict>
+</plist>

@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily copy of the companion's memory, settings and character
+
+[Timer]
+OnCalendar=*-*-* 04:30:00
+RandomizedDelaySec=10min
+# The computer was off at that hour: copy after the start
+Persistent=true
+
+[Install]
+WantedBy=timers.target

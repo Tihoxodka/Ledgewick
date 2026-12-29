@@ -1,0 +1,9 @@
+/* What macOS shows when it asks for a permission: apps/desktop/electron-builder.yml */
+"NSMicrophoneUsageDescription" = "Чтобы вы могли разговаривать с персонажем голосом. Звук уходит только на ваш ПК.";
+"NSRemindersUsageDescription" = "Чтобы Ledgewick мог записывать и проверять ваши напоминания в своём списке.";
+"NSRemindersFullAccessUsageDescription" = "Чтобы Ledgewick мог записывать, просматривать и отмечать ваши напоминания.";
+"NSContactsUsageDescription" = "Чтобы Ledgewick называл имя, а не номер телефона, когда рассказывает о новом сообщении.";
+"NSCalendarsUsageDescription" = "Чтобы Ledgewick видел расписание и мог добавлять события в Календарь.";
+"NSCalendarsFullAccessUsageDescription" = "Чтобы Ledgewick видел ваше расписание и мог добавлять события в Календарь.";
+"NSLocalNetworkUsageDescription" = "Чтобы Ledgewick ходил на ваш сервер напрямую по сетевому кабелю. Без этого он пойдёт через Tailscale, это медленнее.";
+"NSAppleEventsUsageDescription" = "Чтобы Ledgewick мог взаимодействовать с открытыми приложениями macOS по вашей просьбе.";

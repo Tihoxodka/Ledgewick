@@ -1,0 +1,11 @@
+Below are the plans of a user called {name} and entries from the diary of a voice companion. For each plan that the diary has an entry about, decide how the matter ended.
+- id: the number of the plan, entry: the number of the diary entry that speaks of it last;
+- quote: two to six words in a row from that entry that show it;
+- state: finished — the entry says directly that it has already been done or marked as done; cancelled — it was cancelled or the user changed their mind; open — everything else: they talked about it, were reminded, were getting ready, were looking, were going to.
+Do not mention plans that the diary says nothing about.
+
+Plans:
+{plans}
+
+Diary:
+{diary}

@@ -1,0 +1,114 @@
+#!/usr/bin/python3 -B
+"""The tools for Linux, with the same questions and answers as native/mac_tools.swift.
+
+Takes one JSON request on stdin: {"cmd": "...", "args": {...}}
+Prints a JSON answer to stdout: {"ok": true, "data": ...} or {"ok": false, "code": "...", "values": {...}, "permission": "..."}
+"""
+
+import json
+import subprocess
+import sys
+
+from refusal import Refusal
+
+
+def permissions_status(_args):
+    import agenda
+
+    try:
+        import programs
+
+        sees = programs.is_on()
+    except (ImportError, ValueError):
+        sees = False
+    ours = "granted" if agenda.is_open() else "denied"
+    return {"reminders": ours, "calendar": ours, "accessibility": sees, "full_disk_access": False}
+
+
+def request_permission(args):
+    target = str(args.get("target") or "").lower()
+    if target == "accessibility":
+        import programs
+
+        return {"target": target, "granted": programs.turn_on()}
+    if target in ("reminders", "calendar"):
+        return {"target": target, "granted": permissions_status({})[target] == "granted"}
+    raise Refusal("unknown-permission", target=target)
+
+
+def messages(_args):
+    raise Refusal("no-messages")
+
+
+def pdf_read(args):
+    path = str(args.get("path") or "")
+    if not path:
+        raise Refusal("no-pdf-path")
+    done = subprocess.run(["pdftotext", "-q", "-enc", "UTF-8", path, "-"], capture_output=True, timeout=20)
+    if done.returncode:
+        raise Refusal("pdf-not-opened")
+    pages = done.stdout.decode("utf8", "replace").split("\f")[:-1]
+    count = max(1, len(pages))
+    first = max(1, min(int(args.get("pageStart") or 1), count))
+    last = max(first, min(int(args.get("pageEnd") or count), count))
+    most = max(500, min(int(args.get("maxChars") or 16_000), 60_000))
+    header = str(args.get("pageHeader") or "--- {page}/{pages} ---")
+    chunks, total, truncated, read = [], 0, False, 0
+    for n, page in enumerate(pages[first - 1:last], first):
+        read += 1
+        if not page.strip():
+            continue
+        head = header.replace("{page}", str(n)).replace("{pages}", str(count)) + "\n"
+        block = head + page.strip()
+        if total + len(block) > most:
+            if most - total > len(head) + 20:
+                chunks.append(block[:most - total])
+            truncated = True
+            break
+        chunks.append(block)
+        total += len(block) + 2
+    return {"pageCount": count, "pageStart": first, "pagesRead": read, "truncated": truncated, "text": "\n\n".join(chunks)}
+
+
+def from_module(module, name=None):
+    def run(args, cmd):
+        return getattr(__import__(module), name or cmd)(args)
+
+    return run
+
+
+COMMANDS = {
+    **dict.fromkeys(("reminders_list", "reminders_create_list", "reminders_add", "reminders_complete"), from_module("agenda")),
+    **dict.fromkeys(("calendar_list", "calendar_add", "calendar_move", "due_now"), from_module("agenda")),
+    **dict.fromkeys(("mail_ping", "mail_current", "mail_search", "mail_read", "mail_new"), from_module("mail")),
+    **dict.fromkeys(("ui_inspect", "ui_target", "ui_set_values", "ui_type_text", "ui_click"), from_module("programs")),
+    "safari_ping": from_module("browser", "ping"), "safari_tabs": from_module("browser", "tabs"),
+    "safari_page": from_module("browser", "page"), "safari_open": from_module("browser", "switch"),
+    **{f.__name__: lambda args, _cmd, f=f: f(args) for f in (permissions_status, request_permission, pdf_read)},
+    **dict.fromkeys(("messages_search", "messages_new"), lambda args, _cmd: messages(args)),
+}
+
+
+def answer(request):
+    try:
+        cmd = request["cmd"]
+        run = COMMANDS.get(cmd)
+        if not run:
+            raise Refusal("unknown-command", command=cmd)
+        return {"ok": True, "data": run(request.get("args") or {}, cmd)}
+    except Refusal as no:
+        return {"ok": False, "code": no.code, "values": no.values, **({"permission": no.permission} if no.permission else {})}
+    except (ImportError, FileNotFoundError) as e:
+        return {"ok": False, "code": "not-installed", "values": {"what": getattr(e, "name", None) or getattr(e, "filename", None) or str(e)}}
+
+
+def main():
+    try:
+        request = json.load(sys.stdin)
+        request["cmd"]
+    except (ValueError, KeyError, TypeError):
+        request = None
+    print(json.dumps(answer(request) if request else {"ok": False, "code": "bad-request", "values": {}}, ensure_ascii=False))
+
+
+main()

@@ -1,0 +1,264 @@
+#!/usr/bin/python3 -B
+"""The screen helper for Linux, with the same questions and answers as native/screen.swift.
+
+screen list                      visible windows of programs, front to back: [{id, app, x, y, w, h}]
+screen watch                     the same as a line on every change, while stdin is open
+screen cursor                    "x y" as a line whenever the mouse moves. Says "none" and ends where the desktop does not tell it
+screen front                     {app, busy}: the active program; busy: it is full screen, or another program uses the microphone
+screen daemon                    stays running: reads front/list commands from stdin, answers with JSON lines
+screen read <windows> <screen>   a screenshot from stdin -> [{app, text}], screen: [x, y, w, h]
+screen gnome <state|on|off>      the extension that shows the windows in GNOME: {state: none|off|login|on}
+screen shot <screen> <width>     a JPEG of this part of the desktop in base64, for Wayland
+"""
+
+import base64
+import csv
+import io
+import json
+import os
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+import desktop
+
+MOST_WINDOWS = 4
+LANGUAGES = ("rus", "eng", "swe")
+
+
+def say(value):
+    print(json.dumps(value, ensure_ascii=False), flush=True)
+
+
+def shown(windows):
+    return [{k: w[k] for k in ("id", "app", "x", "y", "w", "h")} for w in desktop.others(windows) if w["w"] > 100 and w["h"] > 100]
+
+
+def active(source):
+    """The active window. Empty if it is ours: the person still works in the other program."""
+    windows = source.list()
+    front = next((w for w in windows if w["active"]), None)
+    if front is None and isinstance(source, desktop.Nothing):
+        import programs
+
+        front = programs.active_window()
+    if not front or front["pid"] == desktop.APP:
+        return {"app": "", "title": ""}, windows
+    return front, windows
+
+
+def answer(source, what):
+    if what == "list":
+        return shown(source.list())
+    front, windows = active(source)
+    if what == "front":
+        busy = any(w["full"] for w in desktop.others(windows)) or bool(front.get("full")) or desktop.others_listen()
+        return {"app": front["app"], "busy": busy}
+    if what == "front-title":
+        return {"app": front["app"], "title": front["title"]}
+    return {}
+
+
+def until_closed(source, on_line=lambda line: None):
+    """Runs until Ledgewick closes stdin, then takes the script out of KWin."""
+    from gi.repository import GLib
+
+    try:
+        from gi.repository import GLibUnix
+
+        on_input, on_signal = GLibUnix.fd_add_full, GLibUnix.signal_add
+    except (ImportError, AttributeError):  # before PyGObject 3.52
+        on_input, on_signal = GLib.unix_fd_add_full, GLib.unix_signal_add
+    loop, rest = GLib.MainLoop(), bytearray()
+
+    def read(fd, _why):
+        part = os.read(fd, 65536)
+        if not part:
+            loop.quit()
+            return False
+        rest.extend(part)
+        while b"\n" in rest:
+            line, _, left = bytes(rest).partition(b"\n")
+            rest[:] = left
+            on_line(line.decode().strip())
+        return True
+
+    on_input(GLib.PRIORITY_DEFAULT, 0, GLib.IOCondition.IN | GLib.IOCondition.HUP, read)
+    for name in (signal.SIGTERM, signal.SIGINT):
+        on_signal(GLib.PRIORITY_HIGH, name, loop.quit)
+    try:
+        loop.run()
+    finally:
+        if isinstance(source, desktop.KWin):
+            source.close()
+
+
+def every(milliseconds, ask, tell):
+    """Desktops that do not tell about changes are asked again and again."""
+    from gi.repository import GLib
+
+    last = [None]
+
+    def look():
+        now = ask()
+        if now != last[0]:
+            last[0] = now
+            tell(now)
+        return True
+
+    look()
+    GLib.timeout_add(milliseconds, look)
+
+
+def watch():
+    source = desktop.connect(on_windows=lambda windows: say(shown(windows)))
+    if not isinstance(source, (desktop.KWin, desktop.Gnome, desktop.Nothing)):
+        every(100, lambda: shown(source.list()), say)
+    until_closed(source)
+
+
+def cursor():
+    tell = lambda at: print(at, flush=True)  # noqa: E731
+    source = desktop.connect(on_cursor=tell) if desktop.kind() in ("kwin", "gnome", "hyprland") else None
+    if isinstance(source, desktop.Hyprland):
+        every(40, source.cursor, tell)
+    elif not isinstance(source, (desktop.KWin, desktop.Gnome)):
+        return tell("none")
+    until_closed(source)
+
+
+def daemon():
+    source = desktop.connect()
+
+    def on_line(line):
+        if line:
+            say(answer(source, line))
+
+    until_closed(source, on_line)
+
+
+# --- Pictures and text ---
+
+
+def shot(part, width):
+    """No program may simply take a picture on Wayland, so the one of the desktop does it. The file lies in memory, never on the disk."""
+    from PIL import Image
+
+    x, y, w, h = part
+    with tempfile.TemporaryDirectory(dir=os.environ.get("XDG_RUNTIME_DIR")) as folder:
+        file = f"{folder}/screen.png"
+        if desktop.kind() == "kwin":
+            command = ["spectacle", "--background", "--nonotify", "--fullscreen", "--output", file]
+        elif desktop.kind() in ("hyprland", "sway"):
+            command = ["grim", "-g", f"{x},{y} {w}x{h}", file]
+        else:
+            import portal
+
+            return encode(cut(portal.shot(), part), width)
+        subprocess.run(command, check=True, timeout=10, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        until = time.time() + 3
+        while not os.path.exists(file) and time.time() < until:
+            time.sleep(0.05)
+        picture = Image.open(file).convert("RGB")
+    if command[0] == "spectacle":
+        picture = cut(picture, part)
+    return encode(picture, width)
+
+
+def cut(picture, part):
+    """One screen out of the picture of all of them. Its place is known without the scale, the size of the whole tells the scale."""
+    x, y, w, h = part
+    whole = json.loads(os.environ.get("LEDGEWICK_DESKTOP", "null")) or [0, 0, x + w, y + h]
+    scale = picture.width / whole[2]
+    return picture.crop([round(v * scale) for v in (x - whole[0], y - whole[1], x - whole[0] + w, y - whole[1] + h)])
+
+
+def encode(picture, width):
+    if picture.width > width:
+        picture = picture.resize((width, round(picture.height * width / picture.width)))
+    out = io.BytesIO()
+    picture.save(out, "JPEG", quality=90)
+    return base64.b64encode(out.getvalue()).decode()
+
+
+def recognize(picture):
+    """Lines of text with their place, as parts of the width and the height."""
+    known = subprocess.run(["tesseract", "--list-langs"], capture_output=True, text=True, timeout=10).stdout.split()
+    languages = "+".join(one for one in LANGUAGES if one in known) or "eng"
+    data = io.BytesIO()
+    picture.save(data, "PNG", compress_level=1)
+    done = subprocess.run(["tesseract", "-", "-", "-l", languages, "--psm", "11", "tsv"], input=data.getvalue(), capture_output=True,
+                          timeout=60, check=True, env={**os.environ, "OMP_THREAD_LIMIT": "1"})
+    lines = {}
+    for word in csv.DictReader(io.StringIO(done.stdout.decode("utf8", "replace")), delimiter="\t", quoting=csv.QUOTE_NONE):
+        if word["level"] == "5" and float(word["conf"]) > 40 and (word["text"] or "").strip():
+            lines.setdefault((word["block_num"], word["par_num"], word["line_num"]), []).append(word)
+    for words in lines.values():
+        left, top = min(int(w["left"]) for w in words), min(int(w["top"]) for w in words)
+        right = max(int(w["left"]) + int(w["width"]) for w in words)
+        bottom = max(int(w["top"]) + int(w["height"]) for w in words)
+        yield left / picture.width, (left + right) / 2 / picture.width, (top + bottom) / 2 / picture.height, " ".join(w["text"] for w in words)
+
+
+def read(windows, screen, picture):
+    from concurrent.futures import ThreadPoolExecutor
+
+    sx, sy, sw, sh = screen
+    pixels = picture.width / sw
+    inside = lambda x, y, w: w["x"] <= x < w["x"] + w["w"] and w["y"] <= y < w["y"] + w["h"]  # noqa: E731
+    tasks = []
+    for i, w in enumerate(windows):
+        left, top = max(w["x"], sx), max(w["y"], sy)
+        wide, high = min(w["x"] + w["w"], sx + sw) - left, min(w["y"] + w["h"], sy + sh) - top
+        if wide <= 0 or high <= 0 or len(tasks) == MOST_WINDOWS:
+            continue
+        above = windows[:i]
+        grid = [(left + wide * (n % 10 + 0.5) / 10, top + high * (n // 10 + 0.5) / 10) for n in range(100)]
+        # Only an edge of the window is visible: it does not exist for the reader
+        if sum(not any(inside(x, y, a) for a in above) for x, y in grid) < 15:
+            continue
+        part = picture.crop([round(v) for v in ((left - sx) * pixels, (top - sy) * pixels, (left - sx + wide) * pixels, (top - sy + high) * pixels)])
+        if pixels < 2:
+            part = part.resize((round(part.width * 2 / pixels), round(part.height * 2 / pixels)))
+        tasks.append((w["app"], (left, top, wide, high), part.convert("L"), above))
+
+    def one(task):
+        app, (left, top, wide, high), part, above = task
+        lines = [(indent, text) for indent, x, y, text in recognize(part) if not any(inside(left + x * wide, top + y * high, a) for a in above)]
+        # The indent shows where a line stands: in chats the person's messages are on the right, the others' on the left
+        return {"app": app, "text": "\n".join(" " * int(indent * 40) + text for indent, text in lines)}
+
+    with ThreadPoolExecutor(MOST_WINDOWS) as pool:
+        return list(pool.map(one, tasks))
+
+
+def main(args):
+    match args:
+        case ["list" | "front" | "front-title" as what]:
+            source = desktop.connect()
+            say(answer(source, what))
+            if isinstance(source, desktop.KWin):
+                source.close()
+        case ["daemon"]:
+            daemon()
+        case ["watch"]:
+            watch()
+        case ["gnome", "state" | "on" | "off" as what]:
+            import gnome
+
+            say(gnome.answer(what))
+        case ["cursor"]:
+            cursor()
+        case ["shot", part, width]:
+            print(shot(json.loads(part), int(width)))
+        case ["read", windows, screen]:
+            from PIL import Image
+
+            say(read(json.loads(windows), json.loads(screen), Image.open(sys.stdin.buffer)))
+        case _:
+            sys.exit(2)
+
+
+main(sys.argv[1:])

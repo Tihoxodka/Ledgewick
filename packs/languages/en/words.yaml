@@ -1,0 +1,270 @@
+# What the words of the person mean. A pattern is one string or a list of pieces that are joined as they are; the case of the
+# letters does not matter. {name} is a value from the code.
+
+search:
+  # Phrases without any of this are not worth a third of a second
+  asking:
+    - '\?|claude|\bclod\b|gemini|\bgoogle\b|\bfind\b|look\s+(?:\w+\s+)?up|\bsearch\b|internet|\bonline\b|\bnews\b|'
+    - '^(?:(?:and|so|well|ok|okay|hey|please)[,\s]+)*(?:tell|explain|ask|translate|check|calculate|compare|what|who|whom|whose|where|when|which|how|why|is|are|was|were|do|does|did|can|could|will|would|should)\b|'
+    - '^(?:and|so|but)\s+(?:today|tomorrow|yesterday|in\s+[A-Z]|on\s+\w+day)\b|'
+    - '\b(how\s+(?:much|many|long|far|old|to|do|does|did|is|are)|what(?:''s|’s)?|which|when|why|who(?:''s|’s)?|where|weather|forecast|snow\w*|rain\w*|umbrella|'
+    - 'unsubscribe|cancel\w*|terminat\w*|help\s+me|contacts?|phone\s+number|support|customer\s+service)\b'
+  # Short conversational questions about the companion and the person: they never need the search
+  small-talk:
+    - '^(?:(?:and|so|well|hey|ok|okay|oh)[,\s]+)*(?:'
+    - '(?:can|do)\s+you\s+(?:hear|see)\s+me|are\s+you\s+(?:there|here|ok|okay|alright|sure|awake|listening|serious|kidding)|you\s+(?:there|ok|okay|sure)'
+    - '|how\s+are\s+(?:you|things)(?:\s+(?:doing|today|feeling))*|how(?:''s|’s|\s+is)\s+(?:it\s+going|life|everything|your\s+(?:day|mood))|what(?:''s|’s)\s+up|how\s+(?:do\s+you\s+feel|was\s+your\s+day)|(?:and\s+)?you'
+    - '|(?:what|how)\s+do\s+you\s+think(?:\s+(?:about|of)\s+(?:it|this|that))?|don(?:''|’)?t\s+you\s+(?:think|agree)|do\s+you\s+(?:agree|understand|know\s+what\s+i\s+mean)|you\s+know\s+what\s+i\s+mean'
+    - '|(?:is\s+that\s+)?(?:right|true|really|seriously)|am\s+i\s+(?:right|wrong)|(?:isn|wasn|doesn|don|aren)(?:''|’)?t\s+(?:it|that|they|you)|see|agreed|got\s+it'
+    - ')[?!.,\s]*$'
+  # Speech recognition also writes "Clod" and "Cloud". The cloud of files stays a cloud
+  claude: '\b(?:claude|claud|clod|clawed)(?:(?:''|’)s)?\b|(?<=\bask )(?:the )?cloud\b(?! (?:storage|service|provider|support))|(?<=\bask with )cloud\b'
+  gemini: '\b(?:gemini|jemini|geminy|gemeni)(?:(?:''|’)s)?\b'
+  internet: '\b(?:internet|google|googling|web\s+search|search\s+(?:the\s+)?web|search\s+for|look\s+(?:it|that|this|them|him|her)\s+up|look\s+up)\b'
+  online: '\b(?:online|on\s+the\s+web)\b'
+  look-up: '\b(?:find\s+out|find|look\s+up|search|ask)\b'
+  goes-on: '^(?:and|so|what\s+about|how\s+about)\b'
+  about-the-same:
+    - '^(?:yes,?\s+|yeah,?\s+)?but\b|\b(?:from|about|with|of|to|for)\s+(?:them|him|her|it|this|that|these|those)\b|\b(?:from|to|over)\s+there\b|'
+    - '\b(?:check|google|verify|find|look\s+up)\s+(?:them|him|her|it|this|that|these|those)\b'
+  what-was-found:
+    - '\b(?:(?:did\s+you|have\s+you)\s+(?:find|found|gather(?:ed)?|check(?:ed)?|look(?:ed)?)\b|'
+    - 'what\s+(?:did\s+you\s+find|have\s+you\s+found|did\s+(?:claude|clod|gemini|he|it)\s+(?:say|answer|find))|'
+    - '(?:so|well),?\s+(?:any\s+(?:luck|news|answer)|did\s+you\s+(?:find|check)))'
+  # The only questions that need help while Claude is off
+  now:
+    - '\b(?:time|clock|date|day|days|week|weeks|month|year|weather|forecast|snow\w*|rain\w*|tomorrow|umbrella|degrees?|temperature|'
+    - 'cold|warm|hot|freezing|wind\w*|outside|wear|jacket|coat|dress)\b'
+  cancel: '\b(?:no\s+need|don(?:''|’)?t\s+(?:look|search|bother|ask)|cancel|never\s*mind|forget\s+(?:it|about\s+it)|stop\s+(?:looking|searching)|leave\s+it)\b'
+
+memory:
+  # An order, and not "don't forget the milk" or "I forget everything"
+  forget:
+    - '(?:^|[,.!?;:]\s*|\b(?:please|and|just|now|then|so|can\s+you|could\s+you|you\s+(?:can|should|must)|(?:want|need|like)\s+you\s+to|ask\s+you\s+to)\s+)(?:please\s+)?forget\b'
+    - '|\b(?:don(?:''|’)?t|do\s+not)\s+(?:remember|memori[sz]e|keep|store)\s+(?:this|that|it|what)\b'
+    - '|\b(?:erase|delete|remove|wipe|clear)\b.{0,60}\bfrom\s+(?:your\s+)?memory\b'
+  # "Forget this": no topic, so it is the previous phrase
+  this: '\b(?:it|this|that|what\s+i(?:\s+have|(?:''|’)ve)?\s+(?:just\s+)?(?:said|told\s+you)(?:\s+just\s+now)?)(?:\s+from\s+(?:your\s+)?memory)?(?:,?\s+please)?\W*$'
+
+mac:
+  # A quick look before the planner is asked, so small talk costs nothing. {her}: the name of the character in any case
+  may-need:
+    - '(?:'
+    - '\bremind|\bnote\s+(?:it\s+|this\s+|that\s+)?down\b|\bwrite\s+(?:it\s+|this\s+|that\s+)?down\b|\bjot\b|\b(?:to|on|from|in)\s+(?:the|my|your)\s+(?:\w+\s+)?list\b|\bto-?\s?do\b|\bshopping\s+list\b|\blist\s+(?:for\s+)?(?:{her})\b|\b(?:{her})\s+list\b|\bnew\s+list\b|\b(?:make|create)\s+a\s+list\b|\b(?:cross|tick|check)\s+(?:\w+\s+){0,4}off\b|\bmark\s+.{0,40}\b(?:done|complete)|\btasks?\b'
+    - '|\bcalendar|\bschedule|\bagenda\b|\bappointments?\b|\bmeetings?\b|\bevents?\b|\bwhat(?:''s|’s|\s+is|\s+do\s+i\s+have)\s+(?:\w+\s+){0,3}(?:today|tonight|tomorrow|this\s+week|next\s+week|on\s+\w+day|this\s+weekend|in\s+(?:january|february|march|april|may|june|july|august|september|october|november|december))|\breschedul|\bcalls?\s+with\b|\badd\b|\bset\s+up\b|\b(?:make|create|start)\s.{0,30}\blist\b|\bbook\s.{1,60}\s(?:for|at|on|today|tomorrow)\b|\bput\s+.{1,60}\s(?:on|for|at|in|today|tomorrow)\b|\bmove\s+.{1,40}\b(?:to|by|later|earlier)\b|\bam\s+i\s+(?:free|busy)\b|\bfree\s+slot|\bdo\s+i\s+have\s+(?:anything|something|plans)|\bbook(?:ed)?\s+(?:for|at)\b'
+    - '|\bmessages?\b|\bsms\b|\btexts?\s+(?:from|message)|\btexted\b|\bimessage|\bdentist|\bclinic\b'
+    - '|\be-?mails?\b|\bmail\b|\bmailbox\b|\binbox\b|\bunread\b|\bsender\b|\battach(?:ed|ment)|\bletters?\b'
+    - '|\bsafari\b|\btabs?\b|\bweb\s?pages?\b|\bpages?\b|\barticles?\b|\bweb\s?sites?\b|\bsites?\b|\blinks?\b'
+    - '|\bfiles?\b|\bfolders?\b|\bdocuments?\b|\bdesktop\b|\bdownloads?\b|\bpdfs?\b|\bdocx?\b|\bspreadsheets?\b|\bexcel\b|\bxlsx?\b|\bcsv\b'
+    - '|\bresidence\s+permit|\bapplication\s+form|\bquestionnaire|\bdraft|\bsave\s+(?:it|this|that|the|as)\b|\bopen\s+(?:the|my|this|that|a|up|it)\b|\bopen\s+(?:file|document|editor|window)'
+    - '|\bfinances?\b|\bexpenses?\b|\bbudget\b|\btransactions?\b|\bhow\s+much\s+(?:did|have)\s+i\s+(?:spen|earn)|\bfill\s+(?:in|out|it)\b|\bpaste\b|\btype\s+(?:in|it|this)\b|\bpress\s+(?:the|on)\b|\bclick\b|\bapps?\b|\bwindows?\b'
+    - ')'
+  # Mail is in front: does the person speak of the letter
+  about-letter: '(?:\bread\b|\baloud\b|out\s+loud|\banaly[sz]|\btranslat|\babout\b|what(?:''s|’s|\s+is)\s+(?:this|that|it|in|here|there)|what\s+do(?:es)?\s+(?:it|this|that|they|he|she)\s+(?:say|want|write|mean)|\bgist\b|\bsummar|\bbriefly\b|\banswer|\brepl(?:y|ies)\b|\brespond|\bwrite\b|\bdraft|\bin\s+(?:detail|full)\b|\bwhole\s+(?:text|thing|letter)|\bscam|\bfraud|\bphishing|\bspam\b|\bcheck\b|\blook\s+at\b|\btake\s+a\s+look|\bchange\b|\bfix\b|\bcorrect|\bredo\b|\brewrite|\brephrase|\breplace|\bpolite|\bformal|\bgreeting|\bsign(?:ature|\s+it)\b|\bin\s+(?:english|swedish|russian|german|french|spanish)\b)'
+  # The same when the companion has just read the letter: only a clear wish counts, not "a nice letter" or "what if it is not spam"
+  about-known-letter: '(?:\bread\b|\baloud\b|out\s+loud|\bretell|\banaly[sz]|\btranslat|what(?:''s|’s|\s+is)\s+(?:this|it|in\s+(?:it|there)|the)\b|what\s+do(?:es)?\s+(?:it|this|that|they|he|she)\s+(?:say|want|write|mean)|\bwhy\b|\bgist\b|\bsummar|\bbriefly\b|\bin\s+(?:detail|full)\b|\bwhole\s+(?:text|thing|letter)|\bcheck\b|\blook\s+at\b|\btake\s+a\s+look|\bfind\b|\blook\s+up|\banswer\b|\breply\b|\brespond|\bwrite\b|\bdraft|\bchange\b|\bfix\b|\bcorrect\b|\bredo\b|\brewrite|\brephrase|\breplace|\bmore\s+polite|\bpolitely|\bmore\s+formal|\bgreeting|\bsign(?:ature|\s+it)\b|\b(?:other|another|new|next|previous)\s+(?:letter|message|e-?mail|one)|\b(?:came|arrived)\b|\bin\s+(?:english|swedish|russian|german|french|spanish)\b)'
+  about-page: '(?:\bread\b|\baloud\b|out\s+loud|\bretell|\banaly[sz]|\btranslat|what(?:''s|’s|\s+is)\s+(?:this|it|written|here|there)|what\s+do(?:es)?\s+(?:it|this|they)\s+(?:say|want|mean)|\bgist\b|\bsummar|\bbriefly\b|\bin\s+(?:detail|full)\b|\bwhole\s+(?:text|thing)|\bfine\s+print|\bsmall\s+print|\bterms\b|\brequirements?\b|\bcompare\b|\bselected\b|\bhighlighted\b|\bcheck\b|\bscam|\bfraud)'
+  about-messages: '(?:\bread\b|\baloud\b|out\s+loud|\bretell|\banaly[sz]|\btranslat|what(?:''s|’s|\s+is)\s+(?:this|it|new|here|there)|what\s+do(?:es)?\s+(?:it|this|they|he|she)\s+(?:say|want|write|mean)|\bfrom\s+whom\b|\bwho(?:''s|’s)?\s+(?:is\s+)?(?:it\s+from|writing|wrote|sent|texted)|\bwhat\s+(?:came|arrived)|\b(?:anything|something|nothing)\s+(?:new|come|came|arrive)|\b(?:came|arrived)\s+(?:from|today|yesterday|just)|\bgist\b|\bsummar|\bbriefly\b|\bin\s+(?:detail|full)\b|\bwhole\s+(?:text|thing)|\bscam|\bfraud|\bspam\b|\bcheck\b|\blook\s+at\b|\btake\s+a\s+look|\bin\s+(?:english|swedish|russian|german|french|spanish)\b)'
+  # Whether a phrase says any time: if not, the time of a new event was made up
+  says-time: '\d|\b(?:noon|midday|midnight|morning|afternoon|evening|night|tonight|(?:at|after|before|by)\s+(?:lunch|breakfast|dinner)|now|half|quarter|o(?:''|’)?clock|(?:at|by|from|to|till|until|after|before|past)\s+(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve))\b'
+  # The same for opening: it allows a link or a file and no other change
+  wants-open: '\b(?:open|go\s+to|switch|launch)\b'
+  # The person asks to change something. Without it a letter or a page that was read changes nothing on the Mac
+  wants-change: '\b(?:add|note|write|remind|remember|create|make|start|set|put|schedule|reschedul\w*|book|move|shift|tick|check\s+.{0,40}\boff|cross|mark|save|append|rewrite|replace|change|fix|correct|throw|drop|stick|plan|let|(?:in|on|to)(?:to)?\s+(?:my|the)\s+(?:calendar|reminders|list)|fill|paste|type|enter|press|click|copy|answer|reply|draft|ask|(?:with|via|through|using)\s+(?:claude|gemini))\b'
+  # A short answer that is only a time, after a talk about the Mac: "at five"
+  only-time: '^(?:(?:well|yes|no|oh|better|rather|ok|okay|then|let(?:''|’)s\s+say|make\s+it)[,\s]+)*(?:at|by|around|in|after|before|to|for)\b.{0,30}$|^\d{1,2}(?::\d\d)?\s*(?:am|pm|o(?:''|’)?clock)?\W*$'
+  # The person goes on with what was done on the Mac a moment ago
+  goes-on:
+    - '(?:'
+    - '\badd\b|\bwrite\b|\bsave\b|\brewrite|\bopen\b|\bcheck\b|\blook\s+at\b|\btake\s+a\s+look|\bcompare\b|\bfill\b|\bpress\b|\bpaste\b|\bcreate\b|\bname\s+it|\bcall\s+it|\banswer\b|\breply\b|\brespond|\bput\s+(?:it|that|this)\b|\bread\b|\baloud\b|out\s+loud|\bin\s+full\b|\bretell|\btranslat|\bremove\b|\bdelete\b|\bcross\b|\bmark\b|\btick\b|\bitem\b|\bgo\s+on\b|\bcontinue\b|\bfurther\b'
+    - '|\bchange\b|\bfix\b|\bcorrect\b|\bredo\b|\breplace|\bbe\s+more\s+(?:precise|specific)|\bpolite|\bformal|\bgreeting|\bsign(?:ature|\s+it)\b|\bdifferently\b|\bbetter\b|\bshorter\b|\blonger\b|\bdraft|\bin\s+(?:english|swedish|russian|german|french|spanish)\b'
+    - '|\b(?:with|via|through|using)\s+(?:claude|clod|gemini)'
+    - ')'
+  # "And on Friday?" right after the calendar: only the days asked for have been read
+  other-day:
+    - '\b(?:today|tonight|tomorrow|yesterday|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|weekends?|weeks?|months?|\d{1,2}(?:st|nd|rd|th)'
+    - '|january|february|march|april|may|june|july|august|september|october|november|december)\b'
+  # Reading aloud word for word ("read the text") is not a summary ("what is it about", "retell")
+  read-aloud: '(?:\bread\b(?!\s+(?:between|my\s+mind))|\baloud\b|out\s+loud)'
+  # The companion's own words, see mac.read.offer in notes.yaml
+  reading-offered: '(?:i\s+can\s+read\s+on|shall\s+i\s+read|let(?:''|’)s\s+start\s+with\s+(?:that|this)\s+(?:part|piece|passage)|i(?:''|’)ll\s+read\s+(?:it|exactly)|want\s+me\s+to\s+read)'
+  go-ahead: '^(?:yes|yeah|yep|sure|go\s+ahead|go\s+on|please\s+do|do\s+it|ok|okay|alright|all\s+right|come\s+on|start|read(?:\s+it)?|uh-?huh|mhm|let(?:''|’)s\s+go)(?:,?\s+please)?[.!?\s]*$'
+  what-is-it-about: '(?:\bretell|\bwhat(?:''s|’s|\s+is)\s+(?:it|this|that|the\s+\w+)\s+about|\babout\s+what\b|\bgist\b|\bsummar|\bbriefly\b|\bin\s+short\b|\banaly[sz]|\bexplain|\bcheck\b|\bscam|\bfraud|\bphishing|\bspam\b|\bwhat\s+do(?:es)?\s+(?:it|this|they|he|she)\s+(?:want|say|write|require|mean)|\bwhat\s+(?:do\s+i|should\s+i)\s+(?:need|do)|\bcompare\b|\bcatch\b|\bis\s+it\s+(?:true|worth))'
+  # A part of the text, a translation or a question about it
+  not-word-for-word: '(?:\btranslat|\b(?:in|into)\s+(?:english|swedish|russian|german|french|spanish)\b|\bfind\b|\blook\s+up|\badd\b|\bwrite\s+down|\bsave\b|\bdraft|\breply\b|\bremind|\bcalendar|\bparagraph|\bline\b|\bchapter|\bsection|\bwho\b|\bwhy\b|\bhow\s+(?:much|many)\b|\bwhen\b|\bwhere\b|\bis\s+there\b|\bonly\s+(?:about|the\s+(?:beginning|start|end|last|first|second|third))|\bfrom\s+(?:the\s+place|where)\b|\buntil\b|\bup\s+to\b)'
+  read-on: '^(?:(?:ok|okay|yes|well|and|please)[,\s]+)*(?:read\s+on|go\s+on|continue(?:\s+reading)?|keep\s+(?:going|reading)|carry\s+on|more|read\s+(?:more|further)|(?:the\s+)?next\s+(?:part|passage|paragraph|page|piece|one))(?:,?\s+please)?[.!?\s]*$'
+  got-it: '^(?:thanks|thank\s+you|ok|okay|fine|i\s+see|got\s+it|clear|cool|great|super|good|nice|perfect|uh-?huh|mhm|alright)[.!?\s]*$'
+  ask-the-cloud: '(?:\b(?:via|through|with|using|ask|send\s+(?:it|this|them)\s+to|by)\s+(?:the\s+help\s+of\s+)?(?:gemini|jemini|claude|clod|agy)\b|\b(?:let|have)\s+(?:gemini|claude|clod)\b)'
+  # Paper mail is not inside Apple Mail unless the person asks to draft an email or use another Mac tool
+  paper-mail: '(?:\bpaper\s+(?:letter|mail|version|copy)|\b(?:regular|ordinary|snail|physical)\s+(?:mail|post|letter)|\bin\s+the\s+(?:letter|post)\s?box|\bby\s+post\b|\bin\s+the\s+post\b)'
+  not-mail: '(?:\bremind|\bnote\s+(?:it\s+)?down|\bwrite\s+(?:it\s+)?down|\blist\b|\bcalendar|\bmeeting|\bappointment|\bsms\b|\bmessages\b|\bimessage|\bdraft|\bwrite\s+(?:to\s+)?them|\bsafari\b|\btabs?\b|\bopen\b|\bfiles?\b|\bfolder|\bdocuments?\b|\bpdf\b)'
+  # At the beginning of a letter: goes away with the name before a search
+  greeting: '^(?:hi|hello|hey|dear|hej|tjena|good\s+\w+)\s+[^,!\n]{1,40}[,!]?\s*'
+  code: '\b(?:(?:invite|invitation|promo|referral|access|verification|auth|security)\s+)?code\s*(?:is|:|=)?\s*(?=[A-Za-z0-9-]*\d)[A-Za-z0-9][A-Za-z0-9-]{3,}\b'
+  all-calendars: '\bcalendars\b'
+  # The names of the programs on a Mac in this language, in small letters
+  programs:
+    mail: 'mail'
+    messages: 'messages'
+
+video:
+  # Voice toggle phrases for Watch Together mode
+  start:
+    - '(?:'
+    - '(?:let(?:''|’)?s|shall\s+we|we\s+(?:can|could|will)|want\s+to)\s+(?:[\w-]+\s+){0,3}watch\s+(?:[\w-]+\s+){0,4}(?:youtube|videos?|clips?|movies?|films?|series|shows?|streams?|match|game)\b'
+    - '|(?:turn|switch)\s+on\s+(?:the\s+)?(?:mode\s+)?["“]?(?:watching\s+together|watch\s+together)'
+    - '|(?:start|enable)\s+(?:the\s+)?(?:mode\s+)?["“]?(?:watching\s+together|watch\s+together)'
+    - '|watch\s+(?:[\w-]+\s+){0,3}(?:youtube|videos?|clips?|movies?|films?|series|shows?|streams?|match|game)\s+(?:together\s+)?with\s+me'
+    - ')'
+  stop:
+    - '(?:'
+    - '(?:(?:turn|switch)\s+off|stop|disable|end|close)\s+(?:the\s+)?(?:mode\s+)?["“]?(?:watching\s+together|watch\s+together)'
+    - '|(?:stop|enough|(?:we(?:''|’)re\s+)?(?:done|finished)(?:\s+with)?)\s+watching(?:\s+(?:together|youtube|the\s+video|videos?|movies?))?\s*[.!]*$'
+    - ')'
+  # What Whisper writes when it hears music or silence
+  not-speech:
+    - '^(?:thank\s+you(?:\s+(?:very|so)\s+much)?(?:\s+for\s+watching)?|thanks\s+for\s+watching|'
+    - 'please\s+subscribe|like\s+and\s+subscribe|subscribe\s+to\s+(?:the|my|our)\s+channel|see\s+you\s+(?:next\s+time|in\s+the\s+next\s+(?:one|video))|'
+    - 'tack\s+för\s+att\s+(?:du|ni)\s+tittade|prenumerera|'
+    - '(?:textning|undertext\w*|subtitles?(?:\s+by)?|captions?(?:\s+by)?)[:\s][^.!?\n]{0,60}|'
+    - 'субтитры\s+(?:сделал|создавал|подогнал)[^.?!]*|продолжение\s+следует|you|bye|bye-bye)[.!?\s…]*$'
+  sports:
+    - '(?:'
+    - '\b(?:highlights?|goals?|match|derby|final|semi-?final|quarter-?final|'
+    - 'premier\s+league|champions\s+league|europa\s+league|fa\s+cup|carabao\s+cup|'
+    - 'la\s+liga|serie\s+a|bundesliga|ligue\s+1|world\s+cup|euro\s+20\d\d|super\s+bowl|'
+    - 'man\s+city|manchester|arsenal|liverpool|chelsea|tottenham|barcelona|real\s+madrid|'
+    - 'bayern|psg|juventus|inter\s+milan|ac\s+milan|atletico|united|fc\b|'
+    - 'ufc|nba|nfl|mlb|nhl|f1|formula\s+(?:1|one)|tennis|wimbledon|roland\s+garros|us\s+open|allsvenskan)\b'
+    - '|\b[A-Za-z]{2,}\s+\d\s*[-–:]\s*\d\s+[A-Za-z]{2,}\b'
+    - '|\b(?:vs\.?|v\.?|versus|against)\s+[A-Z][A-Za-z]{2,}'
+    - ')'
+  recorded:
+    - '(?:\b(?:highlights?|extended|recap|all\s+(?:the\s+)?goals|re-?run|recording|recorded|replay|mini\s+match)\b'
+    - '|\b\d\s*[-–:]\s*\d\b)'
+  live: '(?:\b(?:live|stream|broadcast|playing\s+(?:right\s+)?now)\b)'
+  talk-about-sports:
+    - '\b(?:podcast\w*|debate\w*|interview\w*|talk\s*show|press\s+conference|tier\s*list|reaction\w*|transfer\s+news|analysis|preview|'
+    - 'discuss\w*|round-?up|review\s+of\s+the\s+(?:week|month|year|season))\b'
+  # The two teams are the first group
+  named-match:
+    - '(?:(?:watching|put\s+on|turned\s+on|showing|it(?:''|’)s|this\s+is)\s+(?:the\s+)?(?:live\s+)?(?:broadcast\s+(?:of\s+)?|match\s+(?:of\s+)?|game\s+(?:of\s+)?)?|'
+    - '(?:broadcast|match|game)\s+(?:of\s+|between\s+)?)'
+    - '([A-Za-zÀ-ž][A-Za-zÀ-ž0-9\s.''-]{1,28}?\s+(?:against|versus|vs\.?|v\.?|and|—|–|-|play(?:ing|s)?)\s+'
+    - '[A-Za-zÀ-ž][A-Za-zÀ-ž0-9\s.''-]{1,28}?)(?=[,.!?;]|$|\s+(?:live|on\s+|in\s+|now|already|right|there|where|and\s+))'
+  # The name of the site at the end of a title
+  site: '\s*[-–|]\s*(?:YouTube|Twitch|Safari|Chrome|Viaplay|Netflix|ESPN|BBC\s+iPlayer|DAZN|Sky\s+Sports|Prime\s+Video)\s*$'
+  between-teams: '\s+(?:against|versus|vs\.?|v\.?|and|—|–|-|play(?:ing|s)?)\s+'
+  against: '\b(?:against|versus|vs\.?)(?!\w)'
+  against-in-title: '(?:\bvs\.?(?!\w)|\bv\.?(?!\w)|\bversus\b|\bagainst\b|\s[-–—]\s)'
+  # Caught by named-match, but not the name of a team
+  not-a-team:
+    - 'you'
+    - 'me'
+    - 'us'
+    - 'them'
+    - 'video'
+    - 'the video'
+    - 'clip'
+    - 'youtube'
+    - 'football'
+    - 'movie'
+    - 'film'
+  # Left out when two remarks are compared
+  say-nothing:
+    - 'just'
+    - 'really'
+    - 'very'
+    - 'only'
+    - 'that'
+    - 'this'
+    - 'these'
+    - 'those'
+    - 'with'
+    - 'from'
+    - 'what'
+    - 'when'
+    - 'where'
+    - 'which'
+    - 'they'
+    - 'them'
+    - 'your'
+    - 'have'
+    - 'been'
+    - 'like'
+    - 'such'
+    - 'some'
+    - 'here'
+    - 'there'
+    - 'then'
+    - 'than'
+    - 'well'
+    - 'into'
+    - 'about'
+    - 'video'
+    - 'clip'
+
+screen:
+  # How speech recognition writes the names of programs. On the left a word of the name as the Mac shows it, in small letters
+  programs:
+    code: 'v\.?\s?s\s?code|visual\s+studio|editor'
+    mail: 'e-?mail|letter'
+    outlook: 'e-?mail|letter'
+    whatsapp: 'what''?s\s?app'
+    messages: 'i?messages?|sms'
+    obsidian: 'notes?\b'
+    notes: 'notes?\b'
+    terminal: 'console|command\s+line'
+    chrome: 'google\s+chrome|browser'
+    safari: 'browser'
+    calendar: 'schedule'
+  # The phrase is about the screen. Otherwise the companion comments on the code and the chats in every second reply. The last
+  # piece: programs that may be hidden, then it says so
+  about:
+    - '\b(?:screen|windows?|do\s+you\s+see|can\s+you\s+see|you\s+see|look\b|look\s+at|take\s+a\s+look|check\s+(?:this|it)\s+out|(?:this|that)\s+(?:thing|one|here)|right\s+here|'
+    - '(?:what|how|who)(?:''s|’s|\s+is|\s+are)\s+(?:this|that|these|those|here|there)|what\s+do(?:es)?\s+(?:it|this|that|these|they)\s+(?:say|mean|want)|'
+    - 'read\b|retell|translat\w*|summar\w*|written|writes?|wrote|writing|letters?|e-?mails?|messages?|chats?|conversation|dialog(?:ue)?|web\s?sites?|sites?|pages?|articles?|tabs?|'
+    - 'clicked|pressed|opened|open|programs?|apps?|errors?|what\s+am\s+i\s+doing|what\s+i(?:''|’)?m\s+doing|'
+    - 'telegram|safari|chrome|teams|outlook|what''?s\s?app|discord|slack|obsidian|finder|spotify|terminal|v\.?\s?s\s?code)\b'
+
+lesson:
+  how-to-say: '\bhow\b.{0,30}\b(?:say|call(?:ed)?)\b|\bin\s+swedish\b'
+  # The whole phrase is a command: "yesterday I had a Swedish lesson" is not. {her}: the name of the character in any case
+  start:
+    - '\W*(?:(?:{her})\W+)?(?:please\s+)?(?:let(?:''|’)?s|start|turn\s+on|switch\s+on|begin|give\s+me)\b.{0,25}'
+    - '\b(?:lesson|teacher|practi[sc]e|speak|talk|learn|study|mode).{0,20}\bswedish\W*|'
+    - '\W*(?:(?:{her})\W+)?(?:please\s+)?(?:let(?:''|’)?s|start|turn\s+on|switch\s+on|begin|give\s+me)\b.{0,25}\bswedish\s+(?:lesson|teacher|practi[sc]e|mode)(?:,?\s+please)?\W*'
+  stop:
+    - '\W*(?:(?:{her})\W+)?(?:please\s+)?(?:let(?:''|’)?s\s+)?'
+    - '(?:(?:end|finish|stop|turn\s+off|switch\s+off|enough|quit|that(?:''|’)?s\s+enough)\b.{0,20}\b(?:lesson|teacher|swedish)(?:\s+(?:lesson|teacher|for\s+today))?|(?:nu )?(?:avslutar?|slutar?|stoppa)(?: vi)?(?: nu)? lektionen)'
+    - '(?:\W+(?:please|tack))?\W*'
+
+pictures:
+  # A quick look before the planner is asked, so small talk costs nothing
+  asked:
+    - '\b(?:(?:re)?dra+w(?:ing)?\b|sketch|paint(?:ing)?\b|picture|portrait|selfie|photo|image of|illustrat|'
+    - 'generat(?:e|ing)\s+(?:a\s+|an\s+|the\s+)?(?:picture|image|photo|selfie|yourself)|'
+    - 'show(?:\s+me)?\s+(?:yourself|how you|what you(?:''re|’re|\s+are)?\s+(?:wearing|doing|look)|where you)|'
+    - 'see\s+how you\b|what (?:do you look like|are you wearing)|change (?:your |into |clothes)|put (?:.{1,40} )?on\b|get changed|dress up|wear\b|outfit)'
+  # Goes on from a picture that has just been drawn
+  again: '\b(?:again|another|once more|the same|now|but|make|add|remove|change|different|what if|instead|version|show)\b'
+
+# New messages and letters, companion/news.py. The texts come in any language, so these know the words of several
+news:
+  # A code or a password stands near such a word. It never gets as far as the model
+  secret-word: '(?:\u043a\u043e\u0434\w{0,3}|\u043f\u0430\u0440\u043e\u043b\u044c|\u043f\u0438\u043d|code|passcode|password|pin|otp|cvc|cvv|kod|koden|engångskod\w*|lösenord\w*)'
+  password: '(?:\u043f\u0430\u0440\u043e\u043b\u044c|password|lösenord\w*)'
+  # A mailing is looked into only with such a word: a visit may be confirmed by a robot
+  visit: 'appointment|booking|booked|reservation|visit|confirm|scheduled|meeting|bokning|bokad|besök|tid\b|kallelse|bekräft'
+  # The person speaks about the offer. Without one of these words a phrase is no answer to it
+  agrees: '^\W*(?:(?:oh|well)\W+)?(?:yes|yeah|yep|yup|sure|ok|okay|please|of\s+course|go\s+ahead|do\s+it|alright|all\s+right|absolutely|definitely)\b|\b(?:add|put|note|write|save|schedule|remind|create|make\s+it)\b'
+  refuses: '^\W*(?:(?:oh|well)\W+)?(?:no|nope|nah|not|later|cancel|forget\s+it|skip\s+it|leave\s+it)\b|\bdo\s*n(?:o|[''’])t\b'
+  where: 'calendar|remind'
+  day: 'today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|\bmay\b|june|july|august|september|october|november|december|\b\d{1,2}(?:st|nd|rd|th)\b|(?:whole|all)\s+day'
+  # An hour without "at", only in an answer to the offer
+  hour: '\d|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon|midnight|half\s+past|quarter)\b'
+  whole-day: '(?:whole|all)[\s-]+day'
+  only-agrees: '^\W*(?:(?:oh|well)\W+)?(?:yes|yeah|yep|yup|sure|ok|okay|please\s+do|go\s+ahead|do\s+it|alright|all\s+right|add\s+it|of\s+course)(?:\W+(?:yes|please|do|add\s+it|do\s+it|go\s+ahead|thanks|thank\s+you))*\W*$'
+  only-refuses: '^\W*(?:(?:oh|well)\W+)?(?:no|nope|nah|no\s+need|don[''’]?t|do\s+not)(?:\W+(?:no\s+need|need|thanks|thank\s+you|don[''’]?t|do\s+not|add\s+it|not\s+now))*\W*$'
+  # A question about what was told
+  about: '\bwho\b.{0,20}(?:wrote|writes|written|sent|from)|\bfrom\s+whom\b|\bwhat\b.{0,25}(?:say|says|write|writes|wrote|in\s+it)|\bmessages?\b|\bletters?\b|\bmore\s+about\b|\brepeat\b|\bonce\s+more\b|say\s+(?:it\s+|that\s+)?again|did\s*n[o’'']?t\s+(?:hear|catch)|\b(?:when|what\s+time|where)\s+(?:is|was)\s+(?:it|that|the\s+(?:appointment|meeting))'

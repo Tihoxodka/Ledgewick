@@ -1,0 +1,105 @@
+/* Ledgewick shared design tokens — "Nocturne Lantern"
+ * Smoked obsidian glass surfaces paired with warm lantern amber luminescence
+ * and cool moonlit-indigo incognito mode. Uses native macOS system typefaces
+ * so every window works offline with zero external requests.
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg-base: #0c1017;
+  --bg-surface: #121722;
+  --bg-elevated: #19202e;
+  --bg-hover: #1f2838;
+  --bg-inset: rgba(6, 9, 14, 0.56);
+  --bg-card: rgba(255, 255, 255, 0.036);
+  --bg-card-hover: rgba(255, 255, 255, 0.068);
+
+  /* Borders & specular hairlines */
+  --line-subtle: rgba(214, 226, 248, 0.08);
+  --line-mid: rgba(214, 226, 248, 0.13);
+  --line-strong: rgba(214, 226, 248, 0.22);
+  --specular-top: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --specular-strong: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+
+  /* Typography */
+  --font-display: ui-rounded, "SF Pro Rounded", "SF Pro Display", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, monospace;
+
+  --text-primary: #f2f4f8;
+  --text-secondary: #9ea9bd;
+  --text-muted: #6c778e;
+
+  /* Signature Lantern Amber accent */
+  --accent: #e09a46;
+  --accent-hover: #eba856;
+  --accent-deep: #b87424;
+  --accent-bright: #f7cd8e;
+  --accent-ink: #1a1106;
+  --accent-soft: rgba(224, 154, 70, 0.15);
+  --accent-soft-strong: rgba(224, 154, 70, 0.24);
+  --accent-line: rgba(242, 189, 118, 0.48);
+  --accent-glow: rgba(224, 154, 70, 0.28);
+
+  /* Semantic palette */
+  --jade: #4dd4a0;
+  --jade-soft: rgba(77, 212, 160, 0.15);
+  --jade-line: rgba(77, 212, 160, 0.42);
+  --sky: #66c2ed;
+  --sky-soft: rgba(102, 194, 237, 0.16);
+  --amber: #f2ba5a;
+  --amber-soft: rgba(242, 186, 90, 0.16);
+  --coral: #ef6e6e;
+  --coral-soft: rgba(239, 110, 110, 0.17);
+  --coral-line: rgba(239, 110, 110, 0.48);
+  --lavender: #a998f8;
+  --lavender-soft: rgba(169, 152, 248, 0.17);
+
+  /* Elevation */
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.44);
+  --shadow-accent: 0 6px 20px -4px var(--accent-glow);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-fast: 140ms var(--ease-out);
+  --t-med: 240ms var(--ease-out);
+
+  /* Radii */
+  --r-sm: 8px;
+  --r-md: 11px;
+  --r-lg: 15px;
+  --r-xl: 18px;
+  --r-pill: 999px;
+}
+
+@keyframes lantern-breathe {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.42; transform: scale(0.84); }
+}
+
+@keyframes ring-pulse {
+  0% { box-shadow: 0 0 0 0 var(--pulse-color, var(--accent-glow)); }
+  70% { box-shadow: 0 0 0 7px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+@keyframes msg-enter {
+  from { opacity: 0; transform: translateY(6px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes typing-wave {
+  0%, 80%, 100% { transform: translateY(0); opacity: 0.38; }
+  40% { transform: translateY(-4px); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

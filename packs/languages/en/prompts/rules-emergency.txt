@@ -1,0 +1,2 @@
+## Emergency (above everything else)
+{emergency}

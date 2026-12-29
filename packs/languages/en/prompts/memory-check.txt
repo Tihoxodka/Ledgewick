@@ -1,0 +1,7 @@
+Check the guesses about a person called {name}. Under each guess are the entries it was made from.
+- why: what in the entries speaks for the guess and what against it, one sentence;
+- likely: true if by these entries the guess is more likely right than not, and the entries really are about the same matter. If the link between them is far-fetched, false;
+- concrete: true if the guess is about something definite: a matter, an event, a goal, a next step. If it is a trait of character, a general interest or a retelling of the entries, false.
+Return each conclusion once, id is its number.
+
+{guesses}

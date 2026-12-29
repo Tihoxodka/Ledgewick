@@ -1,0 +1,50 @@
+# The default settings. Do not edit: write what is different on this computer
+# into conf.yaml with the same nesting, git ignores that file.
+
+system_config:
+  host: '127.0.0.1' # the address other devices connect to; only this computer by default
+  port: 12393
+  encrypted: false # with a certificate and a key of its own; the app needs the code: python manage.py code
+  listen_also: [] # more addresses of this computer
+  allowed_clients: [] # addresses that may connect. Empty: everybody who reaches the port. This computer always may
+  allowed_hosts: [] # names under which the server answers besides its addresses
+  app_header: true # refuse pages opened from the disk: only the app can send this header
+
+# The talking model. It runs in Ollama
+llm_config:
+  base_url: 'http://localhost:11434/v1'
+  model: 'gemma4:12b'
+  temperature: 1.0
+  context: 32768 # tokens she sees at once: the instructions, the memory and the talk
+  keep_alive: 1800 # seconds in the video memory after the last talk, -1: forever
+  unload_at_exit: true
+
+# Speech recognition on the processor
+asr_config:
+  kind: nemo-ctc
+  model: './models/sherpa-onnx-nemo-ctc-punct-giga-am-v3-russian-2025-12-16/model.int8.onnx'
+  tokens: './models/sherpa-onnx-nemo-ctc-punct-giga-am-v3-russian-2025-12-16/tokens.txt'
+  num_threads: 8
+
+# The voice of the server, used when the app does not speak by itself
+tts_config:
+  engine: silero
+  model_path: 'models/silero/v5_6_ru.pt'
+  speaker: 'kseniya' # baya, kseniya, xenia. A character may have its own
+  speaker_male: 'eugene' # of a companion that speaks of itself in the masculine: aidar, eugene
+
+# What is different for a talk in another language. The names are the same as above
+languages:
+  en:
+    asr_config:
+      kind: nemo-transducer
+      model: './models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8'
+      tokens: './models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8/tokens.txt'
+    tts_config:
+      engine: kokoro
+      model_path: 'models/kokoro-multi-lang-v1_0'
+      speaker: 'af_heart' # af_bella, bf_emma, see companion/tts/kokoro.py
+      speaker_male: 'am_michael' # am_fenrir, bm_george
+
+# Start speaking at the first comma: faster, but the voice sounds choppy
+faster_first_response: false

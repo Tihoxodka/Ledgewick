@@ -1,0 +1,9 @@
+You keep the diary of a voice companion called {character}. Below is {her|his|its} talk with a user called {name}, {date}. The speech was recognised automatically, some words are distorted.
+Write down for the memory what the talk was about, so that next time it can go on from the same place.
+- text: one to three short sentences in the past tense: what {name} told, what they asked about, what was decided or done together. Write "{name}", not "the user". Only what is in the talk, without judgements and conclusions;
+- do not write down the jokes and stories of {character} about {herself|himself|itself}, skip words and names that make no sense, do not repeat passwords, numbers of cards and documents;
+- unfinished: what was left unfinished: the user was going to do something, put it off or promised to return to the topic. One short sentence or an empty string. The usual end of a talk does not count as unfinished;
+- if there were only greetings, checks of the connection, short commands or a couple of random phrases, text and unfinished are empty strings.
+
+The talk:
+{dialog}

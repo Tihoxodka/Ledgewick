@@ -1,0 +1,19 @@
+[Unit]
+Description=Daily copy of the companion's memory, settings and character
+
+[Service]
+Type=oneshot
+User={user}
+Group={group}
+ExecStart=/usr/bin/python3 -I {server}/service/backup.py {server} {copies}
+Nice=10
+IOSchedulingClass=idle
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=tmpfs
+{home}
+PrivateTmp=yes
+PrivateNetwork=yes
+# The memory folder: SQLite makes its helper files next to the database
+ReadWritePaths={copies} {server}/memory

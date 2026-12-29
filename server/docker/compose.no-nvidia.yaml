@@ -1,0 +1,7 @@
+# Without a video card, everything on the processor:
+#   docker compose -f compose.yaml -f compose.no-nvidia.yaml up -d --build
+services:
+  ollama:
+    deploy: !reset null
+  server:
+    deploy: !reset null

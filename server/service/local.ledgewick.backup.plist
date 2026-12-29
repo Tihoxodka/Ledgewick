@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Daily copy of the companion's memory, settings and character. If the Mac slept at that hour, it is made after it wakes up -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>local.ledgewick.backup</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>{server}/.venv/bin/python</string><string>-I</string><string>{server}/service/backup.py</string>
+    <string>{server}</string><string>{copies}</string>
+  </array>
+  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>4</integer><key>Minute</key><integer>30</integer></dict>
+  <key>RunAtLoad</key><true/>
+  <key>Umask</key><integer>63</integer>
+  <key>ProcessType</key><string>Background</string>
+  <key>StandardErrorPath</key><string>{server}/logs/service.log</string>
+</dict>
+</plist>

@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 430" width="840" height="430">
+  <!-- Drawn at the width GitHub gives a README, so the font sizes here are the sizes a reader sees. -->
+  <defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#111622" />
+    <stop offset="100%" stop-color="#0b0f17" />
+  </linearGradient>
+  <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.06" />
+    <stop offset="100%" stop-color="#ffffff" stop-opacity="0.02" />
+  </linearGradient>
+  <linearGradient id="bridgeLine" gradientUnits="userSpaceOnUse" x1="212" y1="0" x2="628" y2="0">
+    <stop offset="0%" stop-color="#e09a46" />
+    <stop offset="50%" stop-color="#f7cd8e" />
+    <stop offset="100%" stop-color="#4dd4a0" />
+  </linearGradient>
+  </defs>
+
+  <rect x="0.75" y="0.75" width="838.5" height="428.5" rx="19.25" fill="url(#bg)" stroke="#d6e2f8" stroke-opacity="0.11" stroke-width="1.5" />
+
+  <!-- Left card: the app -->
+  <g transform="translate(20, 24)">
+    <rect width="384" height="292" rx="16" fill="url(#panel)" stroke="#f2bd76" stroke-opacity="0.36" stroke-width="1.4" />
+    <rect x="22" y="20" width="206" height="32" rx="16" fill="#e09a46" fill-opacity="0.16" stroke="#f2bd76" stroke-opacity="0.45" />
+    <text x="125" y="41" text-anchor="middle" fill="#f7cd8e" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="15" font-weight="600">MAC · LINUX (EARLY)</text>
+    <text x="22" y="92" fill="#f2f4f8" font-family="ui-rounded, 'SF Pro Rounded', -apple-system, 'Segoe UI', sans-serif" font-size="29" font-weight="700">The Ledgewick App</text>
+    <text x="22" y="120" fill="#a3afc6" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="15">Electron · Three.js · Swift · Python</text>
+    <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif" font-size="18" fill="#d5dceb">
+      <circle cx="28" cy="154" r="4.5" fill="#e09a46" />
+      <text x="44" y="160">3D character that walks on windows</text>
+      <circle cx="28" cy="188" r="4.5" fill="#66c2ed" />
+      <text x="44" y="194">Microphone and chat</text>
+      <circle cx="28" cy="222" r="4.5" fill="#f2ba5a" />
+      <text x="44" y="228">Its own voice on a Mac (MLX)</text>
+      <circle cx="28" cy="256" r="4.5" fill="#4dd4a0" />
+      <text x="44" y="262">Screen, mail, calendar, files, browser</text>
+    </g>
+  </g>
+
+  <!-- Right card: the server -->
+  <g transform="translate(436, 24)">
+    <rect width="384" height="292" rx="16" fill="url(#panel)" stroke="#4dd4a0" stroke-opacity="0.36" stroke-width="1.4" />
+    <rect x="22" y="20" width="224" height="32" rx="16" fill="#4dd4a0" fill-opacity="0.16" stroke="#4dd4a0" stroke-opacity="0.45" />
+    <text x="134" y="41" text-anchor="middle" fill="#7be8be" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="15" font-weight="600">LINUX + NVIDIA OR MAC</text>
+    <text x="22" y="92" fill="#f2f4f8" font-family="ui-rounded, 'SF Pro Rounded', -apple-system, 'Segoe UI', sans-serif" font-size="29" font-weight="700">Companion Server</text>
+    <text x="22" y="120" fill="#a3afc6" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="15">FastAPI · Ollama · sherpa-onnx</text>
+    <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif" font-size="18" fill="#d5dceb">
+      <circle cx="28" cy="154" r="4.5" fill="#4dd4a0" />
+      <text x="44" y="160">Open language models</text>
+      <circle cx="28" cy="188" r="4.5" fill="#e09a46" />
+      <text x="44" y="194">Long-term memory</text>
+      <circle cx="28" cy="222" r="4.5" fill="#66c2ed" />
+      <text x="44" y="228">Speech recognition and a voice</text>
+      <circle cx="28" cy="256" r="4.5" fill="#f2ba5a" />
+      <text x="44" y="262">Optional drawing on NVIDIA cards</text>
+    </g>
+  </g>
+
+  <!-- The connection, from card to card -->
+  <path d="M212 316 V356 Q212 368 224 368 H616 Q628 368 628 356 V316" fill="none" stroke="url(#bridgeLine)" stroke-width="2.6" stroke-dasharray="6 6" />
+  <circle cx="212" cy="316" r="6" fill="#e09a46" />
+  <circle cx="628" cy="316" r="6" fill="#4dd4a0" />
+  <rect x="258" y="334" width="324" height="70" rx="16" fill="#0d121c" stroke="#d6e2f8" stroke-opacity="0.24" stroke-width="1.4" />
+  <text x="420" y="363" text-anchor="middle" fill="#f2f4f8" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="17" font-weight="600">WebSocket (WS / WSS)</text>
+  <text x="420" y="388" text-anchor="middle" fill="#a3afc6" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif" font-size="17">Same computer, LAN or Tailscale</text>
+</svg>

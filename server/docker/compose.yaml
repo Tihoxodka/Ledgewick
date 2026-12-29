@@ -1,0 +1,55 @@
+# The server with its Ollama, for Linux with an NVIDIA card and the NVIDIA Container Toolkit. Without such a card add compose.no-nvidia.yaml
+# or compose.amd.yaml, see "In Docker" in the README of the server. In this folder:
+#   LEDGEWICK_ADDRESS=<address of this computer> docker compose up -d --build
+#   docker compose exec server start-ledgewick code    what to paste into the app
+name: ledgewick
+
+x-video-card: &video-card
+  resources:
+    reservations:
+      devices:
+        - { driver: nvidia, count: all, capabilities: [gpu] }
+
+services:
+  ollama:
+    image: ollama/ollama
+    restart: unless-stopped
+    environment:
+      OLLAMA_HOST: 127.0.0.1:11434 # only for the server beside it
+      # As in install.sh: with the whole talk the recommended model takes 10 GB of a card with 12
+      OLLAMA_FLASH_ATTENTION: 1
+      OLLAMA_KV_CACHE_TYPE: q8_0
+      OLLAMA_CONTEXT_LENGTH: 32768
+    volumes:
+      - ollama:/root/.ollama
+    # Of the server: the two share one network, so that it finds Ollama on 127.0.0.1 as everywhere else
+    ports:
+      - '12393:12393'
+    healthcheck:
+      test: [CMD, ollama, list]
+      interval: 5s
+      retries: 20
+    deploy: *video-card
+
+  server:
+    build:
+      context: ../..
+      dockerfile: server/docker/Dockerfile
+    image: ledgewick-server
+    restart: unless-stopped
+    network_mode: service:ollama
+    depends_on:
+      ollama: { condition: service_healthy, restart: true }
+    environment:
+      LEDGEWICK_ADDRESS: ${LEDGEWICK_ADDRESS:-}
+      LEDGEWICK_LANGUAGE: ${LEDGEWICK_LANGUAGE:-en} # of the talk, only for the first start: en or ru
+      LEDGEWICK_ADD: ${LEDGEWICK_ADD:-} # additions through a space: video lesson pictures
+      LEDGEWICK_NVIDIA_LIBRARIES: ${LEDGEWICK_NVIDIA_LIBRARIES:-} # no: the lesson does not download them, 1.3 GB, and listens on the processor
+      LEDGEWICK_TALK: ${LEDGEWICK_TALK:-} # another talking model, an id of catalog/models.yaml
+    volumes:
+      - data:/data # the memory, the settings, the character, the models of speech
+    deploy: *video-card
+
+volumes:
+  ollama:
+  data:

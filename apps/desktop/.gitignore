@@ -1,0 +1,13 @@
+node_modules/
+out/
+release/
+src/renderer/public/vad/
+# The licences of the models do not allow sharing them
+*.vrm
+*.vrma
+*.vroid
+*.fbx
+*.unitypackage
+models/
+tools/outfit/build/
+__pycache__/

@@ -1,0 +1,7 @@
+{
+  "uuid": "windows@ledgewick",
+  "name": "Ledgewick: windows",
+  "description": "Tells Ledgewick where the windows and the pointer are, so that the character can walk on the windows. Nobody else is told, and nothing leaves the computer.",
+  "shell-version": ["45", "46", "47", "48", "49", "50"],
+  "version-name": "1"
+}

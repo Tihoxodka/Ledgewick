@@ -1,0 +1,54 @@
+# Names that may go to the search although they came from a window, see _from_screen in companion/languages/en/privacy.py.
+# What the person says needs no list. Any other name from a window is cut out.
+# Do not add places of work, towns where relatives live, or names of people. Names that only one person needs (the authorities and
+# shops of their country) go to server/private/public_names.txt, written like this file.
+# Authorities and common bodies
+IRS SSA USCIS DMV FBI CIA FDA CDC FEMA USPS Medicare Medicaid Congress Senate Pentagon Treasury Social Security Administration
+HMRC NHS DVLA DWP Ofcom Ofgem Companies House Parliament Citizens Advice Home Office Royal Mail Council Tax Revenue Customs
+WHO UNESCO UNICEF IMF WTO Interpol Europol European Union Commission Red Cross
+# Banks, insurers, utilities, debt collectors, telecom
+Chase Citibank Wells Fargo Capital HSBC Barclays Lloyds NatWest Santander Monzo Starling Halifax Amex American Express Verizon AT&T T-Mobile
+Vodafone EE O2 BT Sky Comcast Xfinity Geico Allstate Aviva Venmo Zelle Stripe Western Union
+PayPal Visa Mastercard Revolut Wise
+# Shops and services
+Walmart Target Costco Best Buy Home Depot Lowe's Walgreens CVS Kroger Tesco Sainsbury's Asda Morrisons Waitrose Argos Boots Currys Screwfix
+Aldi Etsy AliExpress Uber Lyft Airbnb Booking Expedia Ryanair Easyjet Lufthansa SAS FedEx UPS DHL DPD Evri Starbucks McDonald's Nike Adidas Zara
+Instagram Facebook TikTok Twitter X LinkedIn Reddit Gmail Outlook Zoom Slack Teams Dropbox GitHub Notion Hulu Disney HBO Twitch PlayStation Xbox Nintendo
+IKEA Lidl Zalando Bauhaus Amazon Temu Shein eBay
+Netflix Spotify YouTube Google Apple Microsoft Telegram WhatsApp Discord Steam Samsung Sony Tesla Toyota BMW Volkswagen Wikipedia ChatGPT Claude OpenAI Anthropic
+macOS iOS iPhone iPad Mac Windows Linux Android Python Excel Word
+Gemini Safari Chrome Firefox Photoshop Teams PowerPoint Bluetooth USB-C HDMI
+# Medicine and abbreviations
+HbA1c TSH LDL HDL CRP EKG MRT DNA RNA ADHD PCR B12 D C A B GDPR EU USA NATO NASA ESA SpaceX AI API PDF TV Wi-Fi USB UK US UN BBC CNN ID FAQ VAT GPS Wi-Fi WiFi OK CV HR IT AM PM CET GMT UTC EST PST A&E GP
+Parkinson's Alzheimer's Crohn's Covid COVID Nobel
+# Places, languages and holidays
+Sweden Norway Denmark Finland Iceland Estonia Latvia Lithuania Poland Germany France Italy Spain
+Portugal Greece Turkey Austria Switzerland Netherlands Belgium Czechia Hungary Romania Bulgaria Serbia Croatia England Britain Great United Kingdom Ireland Scotland
+Wales Russia Ukraine Belarus Kazakhstan Georgia Armenia Azerbaijan Europe Asia Africa America States Canada Mexico Brazil Argentina China Japan Korea India Vietnam
+Thailand Indonesia Australia New Zealand Israel Egypt Morocco Scandinavia Earth Moon Mars Venus Jupiter Saturn Sun London Paris Berlin Rome Madrid Prague Warsaw
+Vienna Brussels Amsterdam Dublin Edinburgh Oslo Stockholm Copenhagen Helsinki Reykjavik Moscow Kyiv Tokyo Beijing Washington York Angeles Chicago Boston Francisco Sydney
+Everest Atlantic Pacific Baltic Mediterranean Arctic Antarctica Alps North South East West
+English Swedish Russian German French Spanish Italian Norwegian Danish Finnish Polish Dutch Portuguese Greek Turkish Chinese Japanese Korean Ukrainian British
+American European Irish Scottish Asian African Indian Canadian Australian Christian Jewish Muslim
+Christmas Easter Halloween Thanksgiving Ramadan Hanukkah Olympics Olympic Eurovision Internet Bible
+# First names: cut out in incognito unless a surname follows. Without those that are more often a word or a place
+Aaron Abigail Adam Adrian Agnes Aidan Alan Albert Alec Alex Alexander Alexandra Alexei Alfred Alice Alicia Alina Alison Allison Amanda Amber Amelia Amy Ana Anastasia
+Anders Andrea Andreas Andrei Andrew Andy Angela Angelina Anita Ann Anna Anne Annie Anthony Anton Antonio Ariana Arthur Artem Ashley Astrid Audrey Axel Barbara
+Beatrice Ben Benjamin Bernard Beth Betty Bob Boris Bradley Brandon Brenda Brian Bruce Bryan Caleb Cameron Camilla Carina Carl Carla Carlos Carmen Caroline
+Catherine Cecilia Charles Charlie Chloe Chris Christian Christina Christine Christopher Claire Clara Colin Connor Craig Cynthia Daisy Damian Dan Daniel Daniela
+Danielle Darren Dave David Deborah Debra Denis Dennis Derek Diana Diane Dmitri Dmitry Dominic Donald Donna Dorothy Doug Douglas Dylan Eddie Edith Edward
+Edwin Eileen Ekaterina Elena Eleanor Eli Elijah Elin Elizabeth Ella Ellen Ellie Elsa Emil Emilia Emily Emma Eric Erica Erik Erika Erin Ethan Eugene Eva
+Evan Evelyn Felix Fiona Fred Freddie Frederick Freya Gabriel Gareth Gary Gavin Gemma George Gerald Gina Glenn Gordon Graham Greg Gregory Greta Gustav Hanna
+Hannah Hans Harold Harriet Harry Hazel Heather Heidi Helen Helena Henrik Henry Holly Howard Hugh Hugo Ian Igor Ilya Ingrid Irene Irina Isaac Isabel Isabella
+Isla Ivan Jacob Jake James Jamie Jane Janet Janice Jason Jasper Jay Jean Jeff Jeffrey Jennifer Jenny Jeremy Jerry Jesse Jessica Jill Jim Jimmy Joan
+Joanna Joanne Joe Joel Johan John Johnny Jonas Jonathan Jose Joseph Josh Joshua Joyce Juan Judith Judy Julia Julian Julie Justin Karen Karin Karl Kate Katherine
+Kathleen Kathryn Katie Katya Keith Kelly Ken Kenneth Kevin Kim Kimberly Kirill Kristen Kristin Kyle Lars Laura Lauren Leah Lena Leo Leon Leonard Liam Lily
+Linda Linnea Lisa Liz Logan Lola Lorraine Louis Louise Lucas Lucy Luis Luke Lydia Maja Magnus Malin Marcus Margaret Maria Marianne Marie Marina Mario
+Martha Martin Mary Masha Mateo Matilda Matt Matthew Maureen Maya Megan Melanie Melissa Mia Michael Michelle Miguel Mike Mikael Mikhail Mila Molly Monica
+Muhammad Mohammed Nadia Nancy Naomi Natalia Natalie Natasha Nathan Nathaniel Neil Nicholas Nick Nicolas Nicole Nigel Nikita Nikolai Nils Nina Noah Nora Norman
+Oksana Oleg Olga Oliver Olivia Olof Oscar Oskar Owen Pablo Pamela Patricia Patrick Paul Paula Pavel Pedro Peggy Peter Philip Phoebe Pierre Polina Rachel
+Ralph Randy Ray Raymond Rebecca Reggie Richard Rick Rita Rob Robert Roberta Robin Rodney Roger Roland Ron Ronald Rosie Ross Roy Russell Ruth Ryan Sally
+Sam Samantha Samuel Sandra Sara Sarah Sasha Scott Sean Sebastian Sergei Sergey Seth Shane Shannon Sharon Shaun Sheila Shirley Simon Sofia Sonia Sophia Sophie
+Stacy Stanley Stefan Stella Stephanie Stephen Steve Steven Stuart Sue Susan Susanne Suzanne Sven Svetlana Sylvia Tamara Tanya Tara Tatiana Ted Teresa Terry
+Theodore Theresa Thomas Tiffany Tim Timothy Tina Toby Todd Tom Tommy Tony Tracy Travis Trevor Tyler Ulrika Valentina Valeria Vanessa Vera Veronica Vicky Victor
+Vincent Viktor Vladimir Walter Wayne Wendy William Xavier Yana Yulia Yuri Yvonne Zach Zachary Zoe
