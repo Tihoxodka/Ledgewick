@@ -3037,9 +3037,13 @@ def test_one_description_of_the_mac_tools():
     from companion.websocket_handler import WebSocketHandler
 
     # The planner knows every tool and only existing ones
-    named = re.findall(r"^\d+\. ([a-z_]+):", language.prompt("mac-planner", list="", signature=""), re.MULTILINE)
-    assert named == list(mac_tools.CATEGORIES)
-    assert {*language.note("mac.doing")} == {*named, "other"}  # what the person sees while a tool works
+    def tools_in(text):
+        return re.findall(r"^\d+\. ([a-z_]+):", text, re.MULTILINE)
+
+    of_flowly = tools_in(language.prompt("mac-flowly", currency="", categories="", accounts=""))
+    named = tools_in(language.prompt("mac-planner", list="", signature=""))
+    assert set(of_flowly) == mac_tools.FLOWLY_TOOLS and [*named, *of_flowly] == list(mac_tools.CATEGORIES)
+    assert {*language.note("mac.doing")} == {*named, *of_flowly, "other"}  # what the person sees while a tool works
     assert mac_tools.STEP_SCHEMA["properties"]["action"]["enum"] == ["none", "done", "ask", "cannot", *named]
     assert "fs_read" in mac_tools.UNTRUSTED_CONTENT_TOOLS - mac_tools.MUTATING_TOOLS
     assert "ui_click" in mac_tools.MUTATING_TOOLS - mac_tools.UNTRUSTED_CONTENT_TOOLS
@@ -3064,6 +3068,86 @@ def test_one_description_of_the_mac_tools():
     # Of a reply after these only the size gets into the debug trace
     assert {"mail_current", "mail_read", "safari_page", "messages_search", "fs_read"} <= mac_tools.PRIVATE_TEXT_TOOLS
     assert not {"fs_list", "calendar_list", "safari_tabs"} & mac_tools.PRIVATE_TEXT_TOOLS
+
+
+def test_an_expense_for_flowly():
+    from companion import debug_trace, mac_tools
+    from companion.mac_tools import flowly_names, has_just_asked, might_need_mac_tools, resolve_tool_result, run_mac_tools
+    from companion.websocket_handler import WebSocketHandler
+
+    flowly = {"currency": "SEK", "categories": ["Продукты", "Еда навынос"], "accounts": ["Тайный счёт"]}
+    events = []
+
+    async def status_of(told):
+        context = SimpleNamespace(instead=None, character=her("mac"))
+        handler = WebSocketHandler.__new__(WebSocketHandler)
+        handler.client_contexts = {"mac": context}
+        await handler._handle_mac_tools_status(None, "mac", {"enabled": True, "reminderList": "Дела", **told})
+        return context.mac_tools_status
+
+    async def say(text, steps, status, before=""):
+        context, called, seen, plan = SimpleNamespace(mac_tools_status=status), [], [], iter(steps)
+
+        async def send(raw):
+            msg = json.loads(raw)
+            if msg["type"] == "mac-tool-call":
+                called.append(msg["args"])
+                resolve_tool_result(msg["id"], {"ok": True, "data": msg["args"]})
+
+        async def planner(messages, format, **_):
+            seen.append((messages[0]["content"], format["properties"]["action"]["enum"]))
+            action, args = next(plan)
+            return json.dumps({"action": action, "args": args})
+
+        res = await run_mac_tools(text, context, send, "c", planner_fn=planner, recent_dialogue=before)
+        return res, called, seen, context
+
+    coffee = ("expense_add", {"amount": 45.5, "merchant": "Кофейня", "likelyCategory": "Еда навынос"})
+    done = ("done", {})
+
+    async def talk():
+        without, with_it = await status_of({}), await status_of({"flowly": flowly | {"balance": 5}})
+        assert "flowly" not in without and with_it["flowly"] == flowly
+        assert flowly_names({"currency": "кроны"}) is None and flowly_names("x") is None
+        assert flowly_names({"currency": "EUR", "categories": [1, " a\n\nb ", "x" * 99], "accounts": None}) == {
+            "currency": "EUR", "categories": ["a b", "x" * 60], "accounts": []}
+
+        # Without Flowly the model reads what it has always read, and cannot choose the tool
+        phrase = "Потратил 45,50 на кофе, запиши"
+        res, called, seen, _ = await say(phrase, [coffee], without)
+        assert not called and not res.handled and "Flowly" not in seen[0][0] and "expense_add" not in seen[0][1]
+        assert not might_need_mac_tools("Заплатил 700 за бензин") and might_need_mac_tools("Заплатил 700 за бензин", flowly=True)
+
+        res, called, seen, context = await say(phrase, [coffee, done], with_it)
+        assert res.mutated and called == [coffee[1]] and "Кофейня" in res.note and "Кофейня" in context.mac_recent_summary
+        assert "«Продукты», «Еда навынос»" in seen[0][0] and "«Тайный счёт»" in seen[0][0] and "ведётся в SEK" in seen[0][0]
+        assert seen[0][1][-1] == "expense_add" and "expense_add" not in mac_tools.STEP_SCHEMA["properties"]["action"]["enum"]
+
+        # The money was spent once, also when the model says it twice. Two different ones are two
+        tea = ("expense_add", coffee[1] | {"merchant": "Чай"})
+        assert len((await say(phrase, [coffee, coffee, done], with_it))[1]) == 1
+        assert len((await say(phrase, [coffee, tea, done], with_it))[1]) == 2
+
+        # A sum nobody has said is asked about, and the bare answer is enough
+        res, called, _, context = await say("Запиши расход на кофе", [coffee], with_it)
+        assert not called and "«Кофейня»" in res.note and has_just_asked(context)
+        for said, before in (("Триста", ""), ("Да", "Она: 45?"), ("запиши в расходы", f"{user.name()}: кофе за сорок пять")):
+            assert not mac_tools._amount_is_made_up(said, before), said
+        assert mac_tools._amount_is_made_up("Запиши расход на кофе", "Она: он стоит 45")
+
+    real_emit = debug_trace.emit
+    debug_trace.emit = lambda *a, **k: events.append((a, {key: value for key, value in k.items() if key != "msg"}))
+    try:
+        asyncio.run(talk())
+    finally:
+        debug_trace.emit = real_emit
+    traced = json.dumps(events, ensure_ascii=False, default=str)
+    assert "expense_add" in traced and not any(word in traced for word in ("Тайный", "Кофейня", "45.5"))
+
+    for text in ("Сколько я потратил?", "Внеси в траты обед", "Купил хлеб за сорок крон", "Чек на 120", "Обошлось в тысячу"):
+        assert might_need_mac_tools(text, flowly=True), text
+    for text in ("Купил новую книгу", "Утратил веру в людей", "Как дела?", "Стоит жара"):
+        assert not might_need_mac_tools(text, flowly=True), text
 
 
 def told_about_days(text: str, now: datetime) -> str:

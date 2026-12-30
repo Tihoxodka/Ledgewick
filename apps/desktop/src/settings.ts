@@ -413,7 +413,7 @@ export type SearchProvider = 'claude' | 'gemini';
 export type VoiceEngine = 'mlx' | 'server';
 export type Hearing = 'mac' | 'server';
 export type ConfirmMode = 'smart' | 'autonomous' | 'strict';
-export type MacActionCategory = 'reminders' | 'calendar' | 'messages' | 'mail' | 'safari' | 'files' | 'ui' | 'cloud';
+export type MacActionCategory = 'reminders' | 'calendar' | 'messages' | 'mail' | 'safari' | 'files' | 'ui' | 'cloud' | 'expenses';
 
 export interface MacPermissions {
   reminders: 'granted' | 'denied' | 'not_determined';
@@ -444,12 +444,17 @@ export interface NewsItem {
 /** more: letters that did not fit */
 export interface NewsBatch { id: number; items: NewsItem[]; more: number }
 
+/** What the model has to know of Flowly to write down an expense: names, no sums */
+export interface FlowlyNames { currency: string; categories: string[]; accounts: string[] }
+
 export interface MacToolsStatus {
   enabled: boolean;
   confirmMode: ConfirmMode;
   reminderList: string;
   writableDirs: string[];
   permissions?: MacPermissions;
+  /** Only when Flowly is on this computer */
+  flowly?: FlowlyNames;
   /** Fingerprint of the tools' description: the server compares it with its own copy */
   fingerprint: string;
 }

@@ -68,6 +68,10 @@ mac:
   about-messages: '(?:\bread\b|\baloud\b|out\s+loud|\bretell|\banaly[sz]|\btranslat|what(?:''s|’s|\s+is)\s+(?:this|it|new|here|there)|what\s+do(?:es)?\s+(?:it|this|they|he|she)\s+(?:say|want|write|mean)|\bfrom\s+whom\b|\bwho(?:''s|’s)?\s+(?:is\s+)?(?:it\s+from|writing|wrote|sent|texted)|\bwhat\s+(?:came|arrived)|\b(?:anything|something|nothing)\s+(?:new|come|came|arrive)|\b(?:came|arrived)\s+(?:from|today|yesterday|just)|\bgist\b|\bsummar|\bbriefly\b|\bin\s+(?:detail|full)\b|\bwhole\s+(?:text|thing)|\bscam|\bfraud|\bspam\b|\bcheck\b|\blook\s+at\b|\btake\s+a\s+look|\bin\s+(?:english|swedish|russian|german|french|spanish)\b)'
   # Whether a phrase says any time: if not, the time of a new event was made up
   says-time: '\d|\b(?:noon|midday|midnight|morning|afternoon|evening|night|tonight|(?:at|after|before|by)\s+(?:lunch|breakfast|dinner)|now|half|quarter|o(?:''|’)?clock|(?:at|by|from|to|till|until|after|before|past)\s+(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve))\b'
+  # The person speaks of expenses, only with the app Flowly on the computer. `paid` counts together with a sum
+  expense: '\b(?:spen[dt]|spending|expenses?|flowly)\b'
+  paid: '\b(?:bought|purchased?|paid|pay|cost|receipt|came\s+to|set\s+me\s+back)\b'
+  says-amount: '\d|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|(?:twen|thir|for|fif|six|seven|eigh|nine)ty(?:-\w+)?|hundred|thousand|grand|million|bucks?|fiver|tenner)\b'
   # The same for opening: it allows a link or a file and no other change
   wants-open: '\b(?:open|go\s+to|switch|launch)\b'
   # The person asks to change something. Without it a letter or a page that was read changes nothing on the Mac

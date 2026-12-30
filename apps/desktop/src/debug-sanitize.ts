@@ -80,6 +80,7 @@ const ISO_DATE_RE = /^\d{4}-\d\d-\d\d(T\d\d:\d\d)?$/;
 /** The kind and size instead of the contents: this way a tool call can be written to disk */
 export function outline(value: unknown, key = ''): unknown {
   if (PLAIN_ARGS.has(key)) return value;
+  if (key === 'amount') return '<sum>'; // of an expense
   if (typeof value === 'string') return ISO_DATE_RE.test(value) ? value : `<${value.length} chars>`;
   if (Array.isArray(value)) return `<${value.length} items>`;
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, outline(v, k)]));

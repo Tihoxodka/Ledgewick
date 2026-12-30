@@ -2,6 +2,7 @@
 import { basename, dirname } from 'node:path';
 import { homedir } from 'node:os';
 import { t } from '../i18n/index.ts';
+import type { Expense } from './flowly.ts';
 import { type FileKind, plainLine, preview } from './mac-policy.ts';
 
 export interface Question {
@@ -37,6 +38,8 @@ export interface QuestionFacts {
   target?: UiTarget;
   /** The event to be moved, as it stands in the Calendar */
   event?: CalendarMove;
+  /** The expense as it will be written down */
+  expense?: Expense;
   /** For the cloud: what leaves and where to */
   files?: string[];
   chars?: number;
@@ -115,6 +118,19 @@ export function questionFor(tool: string, args: Record<string, unknown>, facts: 
         ),
         confirmLabel: t('ask.do.move'),
       };
+    case 'expense_add': {
+      const { merchant, amount, currency = 'EUR', date, category, account } = facts.expense ?? {};
+      return {
+        title: t('ask.expense-add'),
+        detail: lines(
+          `«${plainLine(merchant)}»: ${(amount ?? 0).toLocaleString(t('locale'), { style: 'currency', currency })}`,
+          t('ask.when', { when: when(date) }),
+          category && t('ask.category', { category: category.label }),
+          account && t('ask.account', { account: account.name }),
+        ),
+        confirmLabel: t('ask.do.add'),
+      };
+    }
     case 'mail_draft':
       return {
         title: t('ask.draft'),

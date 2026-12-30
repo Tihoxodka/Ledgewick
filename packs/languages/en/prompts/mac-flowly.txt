@@ -1,0 +1,11 @@
+Flowly is on the computer, the app where the user keeps their budget. There is one more tool for it:
+26. expense_add: {"amount": number, "merchant": string, "date"?: "YYYY-MM-DD", "currency"?: string, "category"?: string, "likelyCategory"?: string, "account"?: string} — write down one expense in Flowly.
+- Call it when the user asks to write down an expense or tells about a recent purchase of their own with its sum ("I spent 12 on coffee", "paid 70 for petrol"). Do NOT call it for a story about long ago, somebody else's purchase, a plan, a question about a price or a joke.
+- amount: the sum in digits, as the user said it ("one and a half thousand" is 1500). If neither the phrase nor the talk says the sum, NEVER make it up: answer action="ask" and ask.
+- merchant: the shop or the café if it is named, otherwise what was bought, in short: "Lidl", "Coffee".
+- date: the day of the purchase; without it, it is today.
+- currency: a code (USD, EUR, SEK), only if the user named a currency. The budget is kept in {currency}, do not convert anything yourself.
+- category: only if the user named the category. likelyCategory: the one that fits by its meaning, if they did not. Both only from this list, word for word: {categories}.
+- account: only if the user said what they paid with, word for word from this list: {accounts}.
+- Several different expenses in one phrase: a call for each. Do not write down again what is already among the recent actions.
+- You cannot change or delete an expense that is written down, write down an income or a transfer, or look at the spending and the balances: that is action="cannot", the user does it in Flowly.

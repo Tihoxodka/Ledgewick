@@ -10,6 +10,7 @@ import { macTool } from '../mac-tools.ts';
 import type {
   ConfirmMode, MacActionCategory, MacPermissions, MacToolCall, MacToolResult, SearchProvider,
 } from '../settings.ts';
+import { checkExpense, leaveExpense, readFlowly } from './flowly.ts';
 import { listTree, readDocument, type WriteMode, writeDocument, writeRefusal } from './mac-files.ts';
 import { runMail } from './mac-mail.ts';
 import { checkFileAccess, decide, fileKind, plainLine, runsCommands, type Situation } from './mac-policy.ts';
@@ -108,6 +109,7 @@ export class MacAssistant {
     if (runs === 'safari') return this.safari(call, args);
     if (runs === 'files') return this.files(call, args, cfg);
     if (runs === 'cloud') return this.cloud(call, args, cfg);
+    if (runs === 'flowly') return this.expense(call, args);
     if (call.tool.startsWith('reminders_')) return this.reminders(call, args, cfg);
     if (call.tool.startsWith('ui_') && call.tool !== 'ui_inspect') return this.ui(call, args);
     if (call.tool === 'calendar_move') return this.moveEvent(call, args);
@@ -326,6 +328,16 @@ export class MacAssistant {
       return { ok: false, error: t('error.file-changed') };
     }
     return writeDocument(path, content, mode, exists, this.deps.trash);
+  }
+
+  // --- Flowly ---
+
+  private async expense(call: MacToolCall, args: Args): Promise<MacToolResult> {
+    const plan = readFlowly();
+    if (!plan) return { ok: false, error: t('error.no-flowly') };
+    const expense = checkExpense(args, plan);
+    if ('error' in expense) return { ok: false, error: expense.error };
+    return await this.refused(call, args, { expense }) ?? leaveExpense(expense);
   }
 
   // --- Outside service: only on a direct request and always with a question ---

@@ -32,6 +32,8 @@ _TOOLS: dict[str, dict[str, Any]] = json.loads(
     (SERVER.parent / "shared" / "mac-tools.json").read_text(encoding="utf-8")
 )["tools"]
 CATEGORIES = {name: t["category"] for name, t in _TOOLS.items()}
+# Only for a person who has the app Flowly. For everybody else the model reads not a word about them
+FLOWLY_TOOLS = frozenset(name for name, t in _TOOLS.items() if t["runs"] == "flowly")
 MUTATING_TOOLS = frozenset(name for name, t in _TOOLS.items() if t["changes"])
 # Their results carry text written by other people: letters and pages, but also
 # invitations in the calendar, titles of tabs, windows and what the cloud retold
@@ -71,7 +73,7 @@ STEP_SCHEMA: dict[str, Any] = {
     "properties": {
         "action": {
             "type": "string",
-            "enum": ["none", "done", *STOPS, *CATEGORIES],
+            "enum": ["none", "done", *STOPS, *(name for name in CATEGORIES if name not in FLOWLY_TOOLS)],
         },
         "args": {"type": "object"},
         "reason": {"type": "string"},
@@ -83,6 +85,16 @@ STEP_SCHEMA: dict[str, Any] = {
 # There are no Messages on Linux, see packs/languages/<id>/linux.json
 STEP_SCHEMA_LINUX = copy.deepcopy(STEP_SCHEMA)
 STEP_SCHEMA_LINUX["properties"]["action"]["enum"].remove("messages_search")
+
+
+def step_schema(flowly: bool = False) -> dict[str, Any]:
+    schema = STEP_SCHEMA_LINUX if language.on_linux() else STEP_SCHEMA
+    if flowly:
+        schema = copy.deepcopy(schema)
+        schema["properties"]["action"]["enum"] += sorted(FLOWLY_TOOLS)
+    return schema
+
+
 # The same programs as in apps/desktop/native/linux/programs.py
 LINUX_BROWSERS = re.compile(r"firefox|librewolf|cachy.browser|\bzen\b|floorp|waterfox|chrom|brave|vivaldi|opera|\bedge\b|falkon|konqueror|epiphany|gnome web|helium", re.I)
 LINUX_MAIL = re.compile(r"thunderbird|betterbird|evolution|kmail|geary|claws|trojita", re.I)
@@ -348,6 +360,13 @@ def _build_read_aloud_result(context: Any, state: ReadAloudState, steps: list[di
     )
 
 
+def _about_expense(text: str) -> bool:
+    return bool(
+        language.pattern("mac.expense").search(text)
+        or language.pattern("mac.paid").search(text) and language.pattern("mac.says-amount").search(text)
+    )
+
+
 def might_need_mac_tools(
     text: str,
     has_recent_context: bool = False,
@@ -357,6 +376,7 @@ def might_need_mac_tools(
     has_read_aloud: bool = False,
     recent_calendar: bool = False,
     just_asked: bool = False,
+    flowly: bool = False,
 ) -> bool:
     """Fast local heuristic to avoid invoking the planner on ordinary small talk."""
     s = (text or "").strip()
@@ -381,6 +401,8 @@ def might_need_mac_tools(
             return True
         return False
     if _mac_trigger().search(s):
+        return True
+    if flowly and _about_expense(s):
         return True
     if recent_calendar and language.pattern("mac.other-day").search(s):
         return True
@@ -429,7 +451,7 @@ def _loggable_args(args: dict[str, Any]) -> dict[str, Any]:
     for key, value in args.items():
         plain = isinstance(value, (bool, int, float)) or value is None
         a_date = isinstance(value, str) and _ISO_DATE_RE.match(value)
-        if plain or a_date or key in _LOGGED_ARGS:
+        if (plain or a_date or key in _LOGGED_ARGS) and key != "amount":  # the sum of an expense
             out[key] = value
         else:
             out[key] = f"<{len(value) if isinstance(value, (str, list, dict)) else '?'}>"
@@ -643,6 +665,14 @@ def _time_is_made_up(args: dict[str, Any], text: str, dialogue: str) -> bool:
     return not any(language.pattern("mac.says-time").search(line) for line in said)
 
 
+def _amount_is_made_up(text: str, dialogue: str) -> bool:
+    """An expense has a sum, but the person has not said any. Her own words do not count."""
+    if language.pattern("mac.go-ahead").match(text.strip()):
+        return False
+    said = [text, *(line for line in dialogue.splitlines() if line.startswith(f"{user.name()}: "))]
+    return not any(language.pattern("mac.says-amount").search(line) for line in said)
+
+
 def _wants_change(tool: str, text: str) -> bool:
     """Whether the person asks for such an action, or agrees to what was offered."""
     s = text.strip()
@@ -658,7 +688,23 @@ def _signature() -> str:
 
 def planner_system(mac_status: dict[str, Any]) -> str:
     """The same text for one user, so that the model reads it only once."""
-    return language.prompt("mac-planner", list=mac_status.get("reminderList") or "", signature=_signature())
+    text = language.prompt("mac-planner", list=mac_status.get("reminderList") or "", signature=_signature())
+    if flowly := mac_status.get("flowly"):
+        names = {key: ", ".join(f"«{name}»" for name in flowly[key]) or "—" for key in ("categories", "accounts")}
+        text += "\n\n" + language.prompt("mac-flowly", currency=flowly["currency"], **names)
+    return text
+
+
+def flowly_names(told: Any) -> dict[str, Any] | None:
+    """What the app tells about Flowly: the currency and the names of the categories and the accounts."""
+    if not isinstance(told, dict) or not re.fullmatch(r"[A-Z]{3}", str(told.get("currency"))):
+        return None
+
+    def names(key: str) -> list[str]:
+        listed = told.get(key) if isinstance(told.get(key), list) else []
+        return [short for name in listed[:80] if isinstance(name, str) and (short := " ".join(name.split())[:60])]
+
+    return {"currency": told["currency"], "categories": names("categories"), "accounts": names("accounts")}
 
 
 def _days_around(today: date, step: int) -> str:
@@ -916,9 +962,11 @@ async def run_mac_tools(
 
     just_asked = has_just_asked(context)
     context.mac_asked_at = None
+    flowly = bool(mac_status.get("flowly"))
     if not might_need_mac_tools(
         text,
         just_asked=just_asked,
+        flowly=flowly,
         recent_calendar=has_recent and "calendar_" in recent_summary,
         has_recent_context=has_recent,
         recent_dialogue=dialogue_ctx,
@@ -990,7 +1038,7 @@ async def run_mac_tools(
                         messages=messages,
                         num_predict=650,
                         temperature=0.0,
-                        format=STEP_SCHEMA_LINUX if language.on_linux() else STEP_SCHEMA,
+                        format=step_schema(flowly),
                     ),
                     25.0,
                 )
@@ -1041,7 +1089,7 @@ async def run_mac_tools(
                 about, note = STOPS[action]
                 stopped = language.note(note, **{about: str(args.get(about) or text)[:300]})
                 break
-            if action not in CATEGORIES:
+            if action not in CATEGORIES or (action in FLOWLY_TOOLS and not flowly):
                 stop_reason = f"unknown_action:{action}"
                 logger.warning(f"Mac tools planner chose unknown action: {action}")
                 debug_trace.emit(
@@ -1081,6 +1129,15 @@ async def run_mac_tools(
                 stop_reason = "ask"
                 stopped = language.note("mac.ask-first", question=language.note("mac.what-time", title=str(args.get("title") or text)[:120]))
                 break
+
+            if action == "expense_add":
+                if not steps and not screen_summary and _amount_is_made_up(text, dialogue_ctx):
+                    stop_reason = "ask"
+                    stopped = language.note("mac.ask-first", question=language.note("mac.what-amount", title=str(args.get("merchant") or text)[:120]))
+                    break
+                if any(st["tool"] == action and st["args"] == args and st["result"].get("ok") for st in steps):
+                    stop_reason = "done"  # the model repeats itself: the money was spent once
+                    break
 
             if want_read_aloud and action in READ_ALOUD_TOOLS:
                 try:

@@ -206,7 +206,7 @@ test('the pose follows the tool and not its label', () => {
   const poses = Object.groupBy(Object.entries(MAC_TOOLS), ([tool, { category }]) => workModeFor({ active: true, tool, category }));
   assert.deepEqual(poses.write?.map(([tool]) => tool), [
     'reminders_list', 'reminders_create_list', 'reminders_add', 'reminders_complete', 'calendar_add', 'calendar_move', 'mail_draft',
-    'fs_write',
+    'fs_write', 'expense_add',
   ]);
   assert.deepEqual(poses.ui?.map(([tool]) => tool), ['ui_inspect', 'ui_set_values', 'ui_type_text', 'ui_click']);
   assert.equal(workModeFor({ active: false }), 'none');
