@@ -2,7 +2,7 @@
 # A real talk: the app's own code (without its window) with this version of the server and the real models:
 #   LEDGEWICK_SSH_HOST=<server> tools/checks/talk.sh [character, by default default] [language, by default ru]
 # The server starts next to the real one in a temporary folder, on another port, with an empty memory. The tools of the Mac
-# answer with made-up data. Read the answers yourself: the check only shows them. Takes about a minute.
+# answer with made-up data, the recipes come from real pages. Read the answers yourself: the check only shows them. Takes about a minute.
 # The models of the language must be in LEDGEWICK_MODELS, by default the folder of the real server.
 # The lesson needs about 1 GB of free video memory, otherwise its recognition works on the processor.
 set -eu

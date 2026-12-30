@@ -10,11 +10,15 @@ const say = {
     list: 'Дела', milk: 'Купить молоко', bank: 'Позвонить в банк', typed: 'Привет! Назови столицу Японии.', tool: 'Что у меня в напоминаниях?',
     incognito: 'Скажи одно слово: тест', long: 'Расскажи длинную историю про маяк.', sum: 'Сколько будет два плюс три?', heard: 'Какой сегодня день недели', back: 'Ещё тут?',
     from: 'Клиника', visit: 'Вы записаны к стоматологу завтра в 14:30', who: 'А кто это написал?', yes: 'Да, добавь в календарь', nothing: 'Да',
+    cook: 'Что приготовить из курицы и риса? Я не ем грибы.', first: 'Давай первый', next: 'Дальше', aside: 'А чем можно заменить лук?', timer: 'Поставь таймер на две минуты', done: 'Хватит готовить',
+    recipes: ['https://lifehacker.ru/recipe/plov-s-kuricej/', 'https://lifehacker.ru/recipe/kurica-s-risom-goroshkom-i-morkovyu/'],
   },
   en: {
     list: 'Errands', milk: 'Buy milk', bank: 'Call the bank', typed: 'Hi! What is the capital of Japan?', tool: 'What is in my reminders?',
     incognito: 'Say one word: test', long: 'Tell me a long story about a lighthouse.', sum: 'How much is two plus three?', heard: 'What day of the week is it', back: 'Still there?',
     from: 'Clinic', visit: 'You have a dentist appointment tomorrow at 2:30 pm', who: 'Who wrote that?', yes: 'Yes, add it to the calendar', nothing: 'Yes',
+    cook: 'Find me a recipe for apple pie, I do not eat nuts.', first: 'The first one', next: 'Next', aside: 'What can I use instead of butter?', timer: 'Set a timer for two minutes', done: 'Stop cooking',
+    recipes: ['https://www.thecookierookie.com/homemade-apple-pie', 'https://www.loveandlemons.com/apple-pie-recipe/'],
   },
 }[language];
 const reminders = [
@@ -26,6 +30,7 @@ let reply = [];
 let tools = [];
 let idle = () => {};
 let judged = () => {};
+let lastTimer;
 let ready;
 const isReady = new Promise((r) => { ready = r; });
 const c = new Conversation({
@@ -35,7 +40,13 @@ const c = new Conversation({
   play: async (a) => { reply.push(`<sound ${Math.round(a.length * 3 / 4 / 48000)}s>`); },
   stop() {},
   onReady() { ready(); },
-  askClaude: async () => ({ error: 'network' }),
+  async askClaude(question, about) {
+    if (about !== 'recipe') return { error: 'network' };
+    console.log('   to the search:', question);
+    await new Promise((r) => { setTimeout(r, 1000); });
+    return { text: say.recipes.join('\n') };
+  },
+  onTimer(timer) { lastTimer = timer; tools.push(`timer ${timer.seconds} s, step ${timer.step}`); },
   cancelClaude() {},
   onMode(m) { console.log('  mode', JSON.stringify(m)); },
   onUserTranscription(t) { console.log('  heard:', t); },
@@ -48,7 +59,8 @@ const c = new Conversation({
 });
 c.connect(address);
 await isReady;
-c.setMacTools({ enabled: true, confirmMode: 'smart', reminderList: say.list, writableDirs: [], permissions: {}, fingerprint: macToolsFingerprint() });
+c.setMacTools({ enabled: true, confirmMode: 'smart', reminderList: say.list, writableDirs: [], permissions: {}, timers: true, fingerprint: macToolsFingerprint() });
+c.setClaude('on', 'claude');
 
 async function turn(name, start) {
   reply = [];
@@ -83,6 +95,16 @@ await turn('she tells and asks', () => c.tell({ event: 'news' }));
 await turn('a question about it', () => c.sendText(say.who));
 await turn('one calendar_add', () => c.sendText(say.yes));
 await turn('no second one', () => c.sendText(say.nothing));
+// The pages are real, so these need the internet
+await turn('kitchen: a recipe is looked for', () => c.sendText(say.cook));
+await turn('kitchen: what was found', () => {});
+await turn('kitchen: the ingredients', () => c.sendText(say.first));
+await turn('kitchen: step 1', () => c.sendText(say.next));
+await turn('kitchen: a question of their own', () => c.sendText(say.aside));
+await turn('kitchen: a timer', () => c.sendText(say.timer));
+if (lastTimer) await turn('kitchen: it is over', () => c.tell({ event: 'timer', ...lastTimer }));
+await turn('kitchen: step 2', () => c.sendText(say.next));
+await turn('kitchen: enough', () => c.sendText(say.done));
 c.setSessionProfile(true);
 await turn('incognito', () => c.sendText(say.incognito));
 c.setSessionProfile(false);

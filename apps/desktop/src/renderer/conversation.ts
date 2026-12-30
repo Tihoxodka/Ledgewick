@@ -4,11 +4,12 @@ import { t } from '../i18n/index.ts';
 import {
   type CharacterName, characterName, type ChatPicture, type ClaudeAnswer, type ClaudeStatus, type DebugEventInput, type MacActionCategory,
   type MacActionVisual, type MacToolCall, type MacToolResult, type MacToolsStatus, type Mode, type ScreenText,
-  type NewsBatch, type SearchProvider, type ServerSpeaks, type State, type WatchChunk,
+  type NewsBatch, type SearchAbout, type SearchProvider, type ServerSpeaks, type State, type WatchChunk,
 } from '../settings.ts';
 import { newTraceId } from '../debug-sanitize.ts';
 import type { PreparedVoice } from './local-voice.ts';
 import type { Cue } from './proactive.ts';
+import type { KitchenTimer } from './timers.ts';
 
 /** What happens besides words. The server tells it to the character in the language of the talk */
 export type CompanionEvent =
@@ -16,6 +17,7 @@ export type CompanionEvent =
   | { event: 'set-up' }
   | { event: 'tease'; kind: Cue['kind']; apps: string[]; turn: number }
   | { event: 'news' }
+  | { event: 'timer'; id: string; seconds: number; step: number }
   | { event: 'lesson-started' };
 
 export interface Line {
@@ -54,7 +56,7 @@ interface Hooks {
   onSpeaks?(now: ServerSpeaks): void;
   /** The server is connected: the right moment to send setClaude() */
   onReady(): void;
-  askClaude(question: string): Promise<ClaudeAnswer>;
+  askClaude(question: string, about?: SearchAbout): Promise<ClaudeAnswer>;
   cancelClaude(): void;
   /** The server created a new history at the app's start; factsCount: how many facts are in the memory */
   onNewSession?(factsCount: number): void;
@@ -64,6 +66,8 @@ interface Hooks {
   onMode(mode: Mode): void;
   /** How many of the new messages and letters are worth telling. later: the server had no time for them */
   onNewsJudged?(batch: number, worth: number, later: boolean): void;
+  onTimer?(timer: KitchenTimer): void;
+  onTimersCancelled?(ids: string[]): void;
   /** The user switched "Watch together" on or off by voice */
   onWatchMode?(enabled: boolean): void;
   /** The voice on the Mac (MLX): starts preparing a sentence at once. Not set: the sound comes from the server */
@@ -425,7 +429,13 @@ export class Conversation {
         }
         break;
       case 'claude-ask':
-        void this.ask(m.id, m.question);
+        void this.ask(m.id, m.question, m.about === 'recipe' ? 'recipe' : undefined);
+        break;
+      case 'timer':
+        this.hooks.onTimer?.({ id: String(m.id ?? ''), seconds: Number(m.seconds) || 0, step: Number(m.step) || 0 });
+        break;
+      case 'timer-cancel':
+        this.hooks.onTimersCancelled?.(Array.isArray(m.ids) ? m.ids.map(String) : []);
         break;
       case 'watch-brief-ask':
         void this.fetchWatchBrief(String(m.id ?? ''), String(m.title ?? ''), String(m.question ?? ''));
@@ -533,10 +543,10 @@ export class Conversation {
     this.hooks.onMacAction?.({ active: on, category: 'reminders', label: on ? t('bubble.drawing') : undefined });
   }
 
-  private async ask(id: string, question: string) {
+  private async ask(id: string, question: string, about?: SearchAbout) {
     if (this.quiet) return;
     this.asked.add(id);
-    const answer = await this.hooks.askClaude(question).catch((): ClaudeAnswer => ({ error: 'network' }));
+    const answer = await this.hooks.askClaude(question, about).catch((): ClaudeAnswer => ({ error: 'network' }));
     if (!this.asked.delete(id)) return; // cancelled, or the connection was lost
     this.answers.push({ id, answer, at: Date.now() });
     this.deliver();

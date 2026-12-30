@@ -699,3 +699,78 @@ news:
     calendar: событие в календарь
     reminders: напоминание
   nothing-set: не указано
+
+# Cooking together, companion/kitchen.py. What {she|he} says is read out as it stands here
+kitchen:
+  # For the model that understands what the person wants to cook
+  phrase: |-
+    Что известно о его вкусах:
+    {known}
+
+    {asked}
+    Фраза человека: «{phrase}»
+  nothing-known: '- ничего'
+  # What goes to the search, nothing about the person in it
+  question:
+    dish: 'Рецепт: {what}.'
+    have: 'Из продуктов: {what}.'
+    avoid: 'Без: {what}.'
+  what-is-there: А что у тебя есть дома? Назови продукты или блюдо, которого хочется.
+  or-again: 'Или повторим то, что тебе понравилось: {title}?'
+  searching: Сейчас поищу настоящий рецепт.
+  private: Не могу искать с такими словами, в них что-то личное. Скажи просто блюдо или продукты.
+  not-found: Я {искала|искал}, но страницы с понятным рецептом не {нашла|нашёл}. Придумывать не буду. Назови блюдо по-другому, и я поищу ещё раз.
+  only-forbidden: Рецепты нашлись, но в каждом есть то, чего тебе нельзя или не хочется. Скажи другое блюдо, и я поищу ещё раз.
+  found: Вот что {нашла|нашёл}.
+  found-one: 'Есть один рецепт:'
+  ordinals: [Первый, Второй, Третий]
+  dish: '{title}, с сайта {site}{time}.'
+  takes: ', {time}'
+  # An allergy is too serious for a program that compares words
+  look-yourself: 'Просили без такого: {what}. Но проверь состав своими глазами.'
+  which: Какой берём?
+  take-it: Берём его?
+  no-others: Больше ничего подходящего нет. Назови другое блюдо, и я поищу ещё раз.
+  as-you-like: Хорошо, не будем.
+  begins: 'Готовим: {title}.'
+  needed: 'Понадобится:'
+  needed-for: 'Понадобится, порций {count}:'
+  when-ready: Когда всё достанешь, скажи «дальше».
+  step: 'Шаг {number}.'
+  last-step: Последний шаг.
+  say-next: Когда можно идти к следующему шагу, скажи «дальше».
+  stopped: Хорошо, рецепт {убрала|убрал}.
+  enjoy: Готово, приятного аппетита!
+  did-you-like: Когда попробуешь, скажи, понравилось или нет, я запомню.
+  remembered-good: '{Запомнила|Запомнил}: {title} тебе по вкусу.'
+  remembered-bad: '{Запомнила|Запомнил}: {title} больше не предлагаю.'
+  # Goes to the memory. words.yaml, kitchen.liked-dish and kitchen.taste, reads it back
+  fact:
+    liked: Понравилось блюдо «{title}», рецепт с сайта {site}
+    disliked: Не понравилось блюдо «{title}», рецепт с сайта {site}
+  timer:
+    set: 'Таймер поставлен: {time}.'
+    how-long: На сколько поставить таймер?
+    none: Сейчас таймеров нет.
+    'off': Таймер {убрала|убрал}.
+    left: 'Таймер на кухне, {time}. Осталось: {left}.'
+    over: Время вышло!
+    over-after: 'Время вышло! Прошло {time}.'
+    of-step: 'Это таймер шага {step}.'
+    offer: 'Поставить таймер, {time}?'
+    offer-next: 'Поставить следующий таймер, {time}?'
+  time:
+    hour: [час, часа, часов]
+    minute: [минута, минуты, минут]
+    second: [секунда, секунды, секунд]
+  # What stays in the talk and in the memory instead of the words above
+  kept:
+    ingredients: '[Прочитал{а|} список продуктов для блюда «{title}»]'
+    step: '[Прочитал{а|} шаг {number} из {count}, блюдо «{title}»]'
+    timer: '[Сказал{а|}, что таймер прозвенел]'
+  # For {her|his} own answers while they cook
+  now: |-
+    [Вы вместе готовите по рецепту. Прочитан шаг {step} из {count}, 0 — пока только список продуктов]
+    {recipe}
+
+    Если он спрашивает о блюде, отвечай по этому рецепту, коротко. Чего в нём нет, то скажи от себя и честно назови это своим советом. Шаги вслух не перечисляй: он сам скажет «дальше».

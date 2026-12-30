@@ -173,8 +173,10 @@ export function refreshAgyUsage(command = agyProgram(), extraEnv: Record<string,
   });
 }
 
-export function askAgy(question: string, command = agyProgram(), extraEnv: Record<string, string> = {}): Promise<ClaudeAnswer> {
-  return runAgyPrompt(t('search.prompt.question', { prompt: t('search.prompt'), question }), { timeoutMs: TIMEOUT_MS, pages: true }, command, extraEnv);
+export function askAgy(
+  question: string, prompt: string = t('search.prompt'), command = agyProgram(), extraEnv: Record<string, string> = {},
+): Promise<ClaudeAnswer> {
+  return runAgyPrompt(t('search.prompt.question', { prompt, question }), { timeoutMs: TIMEOUT_MS, pages: true }, command, extraEnv);
 }
 
 /**

@@ -4,7 +4,7 @@ from typing import Awaitable, Callable
 
 from loguru import logger
 
-from . import characters, language
+from . import characters, kitchen, language
 from .agent.agent import Agent
 from .agent.llm import OllamaLLM
 from .asr import SpeechRecognizer
@@ -154,6 +154,7 @@ class ServiceContext:
         if flag != was_unrestricted:  # neither goes into incognito nor comes out of it
             self.news.stop()
             self.news = Desk()
+            kitchen.clear()
         self.unrestricted = flag
         if was_unrestricted and not flag:
             studio.cancel(self.client_uid)

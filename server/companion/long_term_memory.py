@@ -366,13 +366,13 @@ def save_facts(conf_uid: str, date: str, answer: dict, said: str) -> int:
     return saved
 
 
-def tell_about(conf_uid: str, facts: list[str]) -> int:
-    """What the person wrote about themselves in the window of the first start. Returns how many are new."""
+def tell_about(conf_uid: str, facts: list[str], kind: str = ABOUT) -> int:
+    """What the person wrote about themselves in the window of the first start, or answered to a plain question. Returns how many are new."""
     with open_db(conf_uid) as db:
         known = {_plain(row["text"]) for row in db.execute("SELECT text FROM facts WHERE forgotten IS NULL")}
         lines = {_plain(text): text for fact in facts if (text := " ".join(fact.split()))}
         new = [text for plain, text in lines.items() if plain not in known]
-        db.executemany("INSERT INTO facts (at, text, kind) VALUES (?, ?, ?)", [(_now(), text, ABOUT) for text in new])
+        db.executemany("INSERT INTO facts (at, text, kind) VALUES (?, ?, ?)", [(_now(), text, kind) for text in new])
     memory.stale = True
     return len(new)
 

@@ -60,6 +60,21 @@ def numbers_in(text: str) -> set[str]:
     return set(re.findall(r"\d+", text))
 
 
+def in_digits(text: str) -> str:
+    """Numbers said in words, in digits, and half an hour in minutes: "twenty five minutes" is "25 minutes"."""
+    return text
+
+
+def counted(n: int, forms: list[str]) -> str:
+    """The number with its word in the right form: "1 minute", "5 minutes"."""
+    return f"{n} {forms[0] if n == 1 else forms[-1]}"
+
+
+def measures(text: str) -> str:
+    """The short names of measures in a recipe in full: "2 tbsp" is "2 tablespoons"."""
+    return text
+
+
 # --- Dates ---
 
 

@@ -38,7 +38,7 @@ from ..mac_tools import (
     recent_facts_note,
     run_mac_tools,
 )
-from .. import debug_trace, language, news, user
+from .. import debug_trace, kitchen, language, news, user
 from ..pictures import asked as pictures
 from ..pictures.studio import studio
 from ..screen import MAX_CHARS, about_screen, screen_note, window_about
@@ -189,10 +189,25 @@ async def process_single_conversation(
             news_reply = await news.tell(context, websocket_send, client_uid, trace_id)
         elif not news_reply:
             news.pass_by(context)
+        kitchen_reply = None
+        if (metadata or {}).get("timer"):
+            kitchen_reply = kitchen.rang(metadata["timer"])
+        elif answering and kitchen.is_ours(metadata["claude_answer"][0]):
+            kitchen_reply = await kitchen.found(context, *metadata["claude_answer"])
+        elif of_person and not news_reply:
+            kitchen_reply = await kitchen.answered(context, input_text, websocket_send, message_id)
+        if of_person and not kitchen_reply:
+            kitchen.pass_by()
         if news_reply:
             from_news = read_private = True
             metadata = {**(metadata or {}), "reply": news_reply.text, "memory_reply": news_reply.kept}
             context.news.saying = news_reply.kept
+        elif kitchen_reply:
+            metadata = {**(metadata or {}), "reply": kitchen_reply.text, "memory_reply": kitchen_reply.kept}
+            if kitchen_reply.waiting:
+                waiting = kitchen_reply.text
+                metadata = {**metadata, "waiting": True}
+            kitchen.table.saying = kitchen_reply.kept
         elif of_person:
             t_prep0 = time.perf_counter()
             if pending and len(input_text) < 40 and language.pattern("search.cancel").search(input_text):
@@ -226,6 +241,7 @@ async def process_single_conversation(
             watching_now = bool(context.watch_session.enabled)
             has_ra = has_active_read_aloud(context)
             news_note = news.note_about(context, input_text)
+            of_dish = kitchen.asks_of_it(input_text)
             prefilter_hit = bool(
                 mac_enabled
                 and not watch_toggle_note
@@ -286,7 +302,7 @@ async def process_single_conversation(
                     mac_ctx_for_lookup = mac_res.search_context or recent_mac_search_ctx
                     effective_claude = (
                         context.claude
-                        if (not incognito or wants_external_search(input_text)) and not news_note
+                        if (not (incognito or of_dish) or wants_external_search(input_text)) and not news_note
                         else "off"
                     )
                     help = await look_up(
@@ -307,7 +323,7 @@ async def process_single_conversation(
             else:
                 effective_claude = (
                     context.claude
-                    if (not incognito or wants_external_search(input_text)) and not news_note
+                    if (not (incognito or of_dish) or wants_external_search(input_text)) and not news_note
                     else "off"
                 )
                 (note, forgot), help = await asyncio.gather(
@@ -381,7 +397,7 @@ async def process_single_conversation(
                             logger.warning(f"Failed to send spoken watch-brief-ask: {e}")
                 watch_note = context.watch_session.context_note()
             mac_note = "" if plan else mac_res.note or recent_facts_note(context)
-            note = "\n\n".join(filter(None, [note, watch_toggle_note, watch_note, mac_note, news_note, help.note]))
+            note = "\n\n".join(filter(None, [note, watch_toggle_note, watch_note, mac_note, news_note, kitchen.note_about(), help.note]))
             own_lists = bool(mac_res.steps) and all(step["tool"] in LIST_TOOLS for step in mac_res.steps)
             read_private = bool(mac_res.direct_reply) or any(
                 step["tool"] in PRIVATE_TEXT_TOOLS for step in mac_res.steps
@@ -584,5 +600,6 @@ async def process_single_conversation(
             memory.stale = True  # take it out of the current talk too
         if from_news:
             context.news.saying = ""
+        kitchen.table.saying = ""
         memory.end_turn()
         tts_manager.clear()

@@ -489,6 +489,8 @@ class WebSocketHandler:
             "writableDirs": data.get("writableDirs") or [],
             "permissions": data.get("permissions") or {},
         }
+        if data.get("timers"):  # and it looks for recipes
+            status["timers"] = True
         traced = dict(status)
         if flowly := flowly_names(data.get("flowly")):
             status["flowly"] = flowly

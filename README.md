@@ -112,6 +112,7 @@ Your companion can be a realistic person, a robot, an animal, a wizard, or an an
         <li>Looks at your screen only when you allow it.</li>
         <li>Works with your reminders, calendar, mail, browser, and local files.</li>
         <li>Writes down what you spent in <a href="https://github.com/Tihoxodka/Flowly">Flowly</a>, if you keep your budget there.</li>
+        <li>Cooks with you: finds a real recipe for what is at home, reads it step by step, and sets the timers.</li>
         <li><strong>Hard-coded safety rules</strong> in the app decide what it may do: it never sends an email (only opens a draft) and asks before any risky action.</li>
       </ul>
     </td>

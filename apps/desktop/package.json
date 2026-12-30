@@ -1,6 +1,6 @@
 {
   "name": "companion-desktop",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "license": "MIT",
   "description": "A 3D companion on the Mac desktop, the client of the companion server",

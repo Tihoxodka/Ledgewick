@@ -119,6 +119,19 @@ The tools are described once, in [shared/mac-tools.json](../../shared/mac-tools.
 - replacing a file, an important button, a program or a script, and any action after reading foreign text need a "yes" in a
   window that shows facts from the screen and not the model's words.
 
+## Cooking together
+
+"What can I cook from chicken and rice?" With "Ask Claude" or "Ask Gemini" on she finds real recipes, offers up to three, reads the ingredients and
+then one step at a time. Say "next", "back", "repeat", "ingredients", "stop cooking", or ask anything about the dish.
+
+- **She never makes a recipe up.** The search gives only addresses, your server downloads those pages and reads out their own words. A page that
+  does not describe its recipe for search engines, or has more than 20 steps, is left out. If none is left, she says so.
+- What leaves the house: the dish, the products and what must not be in it, without your name. The sites of the recipes see the address of your server.
+- If a step takes time, she offers a timer. "Set a timer for ten minutes", "how long is left" and "cancel the timer" work without a recipe too.
+  Timers live in the app: they ring without the server, also in Quiet, and the computer does not fall asleep by itself meanwhile. Quitting the app ends them.
+- What you do not eat comes from her memory. **With an allergy check the ingredients yourself**: a program that compares words can miss something.
+- After the last step she asks whether you liked it and remembers the answer. In incognito she searches only if you tell her to, and remembers nothing.
+
 ## Expenses in Flowly
 
 If [Flowly](https://github.com/Tihoxodka/Flowly), a budget app, is on the same computer, she writes down what you spent: "I spent 12 on coffee". Open
@@ -211,6 +224,7 @@ Good to know before changing something there:
 | `src/main/mac-files.ts`, `mac-mail.ts`, `mac-safari.ts`, `mac-xlsx.ts`, `mac-run.ts` | files, Mail, Safari, tables, helpers |
 | `src/main/chat.ts`, `src/main/pictures.ts`, `src/renderer/picture-message.ts` | the talk in a window, the pictures she has drawn: kept in `pictures` of the app's data, those of incognito only in memory |
 | `src/main/flowly.ts` | expenses for the app Flowly |
+| `src/renderer/timers.ts` | kitchen timers |
 | `src/main/search.ts`, `agy.ts`, `claude.ts` | questions to Gemini and Claude on the user's subscription |
 | `src/main/mlx-tts.ts`, `src/main/voice-samples.ts`, `src/renderer/local-voice.ts` | the voice on the Mac and its recordings |
 | `src/main/ears.ts`, `src/main/ears-worker.ts` | speech recognition on the Mac |

@@ -57,8 +57,8 @@ function errorOf(status: number | null, text: string, rejected: boolean): Claude
   return 'network';
 }
 
-export function askClaude(question: string, token: string, command = program(), extraEnv = {}): Promise<ClaudeAnswer> {
-  return runClaudePrompt(question, token, t('search.prompt'), TIMEOUT_MS, command, extraEnv);
+export function askClaude(question: string, token: string, prompt: string = t('search.prompt'), command = program(), extraEnv = {}): Promise<ClaudeAnswer> {
+  return runClaudePrompt(question, token, prompt, TIMEOUT_MS, command, extraEnv);
 }
 
 /** Deep analysis of documents through Claude, only after the user has explicitly agreed */

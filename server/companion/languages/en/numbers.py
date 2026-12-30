@@ -278,3 +278,29 @@ def dictated(question: str) -> list[str]:
         run.append(match)
         last = value
     return found
+
+
+_PARTS_OF_HOUR = [
+    (r"\b(?:an|one|1)\s+hour\s+and\s+a\s+half\b|\bone\s+and\s+a\s+half\s+hours?\b", "90 minutes"),
+    (r"\b(?:half\s+an\s+hour|(?:a\s+)?half\s+hour)\b", "30 minutes"),
+    (r"\b(?:a\s+)?quarter\s+of\s+an\s+hour\b", "15 minutes"),
+    (r"\bhalf\s+a\s+minute\b", "30 seconds"),
+    (r"\ban?\s+(?=(?:hour|minute)\b)", "1 "),
+]
+
+
+def in_digits(text: str) -> str:
+    """Numbers said in words, in digits: "twenty five minutes" is "25 minutes", "half an hour" is "30 minutes"."""
+    for part, minutes in _PARTS_OF_HOUR:
+        text = re.sub(part, minutes, text, flags=re.IGNORECASE)
+    tens = "|".join(word for word, n in VALUES.items() if n >= 20)
+    units = "|".join(word for word, n in VALUES.items() if 0 < n < 10)
+    text = re.sub(rf"(?i)\b({tens})[\s-]+({units})\b", lambda m: str(VALUES[m[1].lower()] + VALUES[m[2].lower()]), text)
+    return re.sub(r"[A-Za-z]+", lambda m: str(VALUES[m[0].lower()]) if m[0].lower() in VALUES and m[0].lower() != "oh" else m[0], text)
+
+
+def measures(text: str) -> str:
+    """"2 tbsp" is "2 tablespoons". The other short names say_numbers knows."""
+    for short, name in (("tbsps?|tbs", "tablespoon"), ("tsps?", "teaspoon")):
+        text = re.sub(rf"(?i)([\d./½¼¾]+)\s*(?:{short})\b\.?", lambda m: f"{m[1]} {name}{'' if m[1] in ('1', '½', '¼', '¾', '1/2', '1/4', '3/4') else 's'}", text)
+    return text

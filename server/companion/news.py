@@ -109,6 +109,7 @@ class Desk:
 class Reply:
     text: str
     kept: str  # stays in the talk and in the memory instead of the text
+    waiting: bool = False  # "I'll find out" and the like: the real reply comes later
 
 
 def desk_of(context: Any) -> Desk | None:

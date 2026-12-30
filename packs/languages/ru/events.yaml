@@ -40,6 +40,9 @@ tease:
 # New messages and letters were judged, companion/news.py says what is in them
 news: (На Mac пришли новые сообщения или письма, и ты рассказываешь о них.)
 
+# A kitchen timer is over, companion/kitchen.py says it
+timer: (Прозвенел кухонный таймер, и ты говоришь об этом.)
+
 lesson-started: (Собеседник начал урок шведского. Поздоровайся по-шведски и спроси о чём-нибудь простом.)
 
 # He did not say it. Without it her reply stands right after his question

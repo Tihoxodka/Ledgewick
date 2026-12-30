@@ -115,6 +115,22 @@ export class Voice {
     };
   }
 
+  /** A kitchen timer: three short notes, twice. Not one of her lines, so stop() leaves it alone and the lips do not move */
+  ring() {
+    if (this.ctx.state === 'suspended') void this.ctx.resume();
+    const start = this.ctx.currentTime + 0.05;
+    for (const at of [0, 0.18, 0.36, 0.9, 1.08, 1.26]) {
+      const note = this.ctx.createOscillator();
+      const loudness = this.ctx.createGain();
+      note.frequency.value = 1320;
+      loudness.gain.setValueAtTime(0.25, start + at);
+      loudness.gain.exponentialRampToValueAtTime(0.001, start + at + 0.15);
+      note.connect(loudness).connect(this.ctx.destination);
+      note.start(start + at);
+      note.stop(start + at + 0.16);
+    }
+  }
+
   stop() {
     this.generation++;
     for (const src of this.activeSources) {

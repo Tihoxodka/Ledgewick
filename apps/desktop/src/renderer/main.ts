@@ -12,6 +12,7 @@ import { LocalVoice } from './local-voice.ts';
 import { Mic } from './mic.ts';
 import { followWording } from './page-texts.ts';
 import { mayTellNews, NewsDesk } from './news.ts';
+import { Timers } from './timers.ts';
 import { AWAY_SECONDS, shouldSpeakUp, shouldTease, Teaser } from './proactive.ts';
 import { Roam } from './roam.ts';
 import { Voice } from './voice.ts';
@@ -110,6 +111,7 @@ function triggerRequestedGesture(text: string) {
 
 const localVoice = new LocalVoice(api, voice);
 const news = new NewsDesk();
+const timers = new Timers();
 
 const conversation = new Conversation({
   pickUrl: (failures) => api.serverUrl(failures),
@@ -131,8 +133,16 @@ const conversation = new Conversation({
       conversation.tell({ event: 'first-start', facts: factsCount });
     }, 2500);
   },
-  askClaude: (question) => api.askClaude(question).finally(tellClaudeStatus), // after an answer the rest of the limit is known
+  askClaude: (question, about) => api.askClaude(question, about).finally(tellClaudeStatus), // after an answer the rest of the limit is known
   cancelClaude: () => api.cancelClaude(),
+  onTimer: (timer) => {
+    timers.set(timer, Date.now());
+    seeToTimers();
+  },
+  onTimersCancelled: (ids) => {
+    timers.cancel(ids);
+    seeToTimers();
+  },
   onMode: (mode) => api.setMode(mode),
   onWatchMode: (enabled) => api.setWatchTogether(enabled),
   onNewsJudged: (batch, worth, later) => {
@@ -323,6 +333,26 @@ setInterval(async () => {
     conversation.speakUp(images, windows);
   }
 }, 5000);
+
+// --- Kitchen timers ---
+
+let keptAwake = false;
+/** Also with a locked screen and in Quiet: the person asked for this sound */
+function seeToTimers() {
+  const now = Date.now();
+  for (const { first } of timers.ringing(now)) {
+    voice.ring();
+    if (!first) continue;
+    api.chatEvent({ type: 'system', text: t('bubble.timer') });
+    if (settings?.talkMode !== 'text') say(t('bubble.timer'), 10_000);
+  }
+  if (conversation.state === 'idle' && settings && !settings.quiet && settings.mode !== 'teacher') {
+    const over = timers.tell(now);
+    if (over) conversation.tell({ event: 'timer', ...over });
+  }
+  if (timers.active !== keptAwake) api.keepAwake(keptAwake = timers.active);
+}
+setInterval(seeToTimers, 1000);
 
 // --- New messages and letters ---
 
@@ -567,6 +597,7 @@ async function applySessionProfile(unrestricted: boolean, reloadModel = false) {
   }
   conversation.setSessionProfile(unrestricted);
   news.reset();
+  if (changed) timers.forgetSteps();
   character.setUnrestricted(unrestricted);
   gestures.setUnrestricted(unrestricted, performance.now());
   if (!changed) return;

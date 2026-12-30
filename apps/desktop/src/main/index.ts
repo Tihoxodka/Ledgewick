@@ -1,6 +1,6 @@
 import {
   app, BrowserWindow, desktopCapturer, dialog, type Display, globalShortcut, ipcMain, Menu,
-  type MenuItemConstructorOptions, net, powerMonitor, screen, session, shell, systemPreferences, Tray, utilityProcess,
+  type MenuItemConstructorOptions, net, powerMonitor, powerSaveBlocker, screen, session, shell, systemPreferences, Tray, utilityProcess,
 } from 'electron';
 import { type ChildProcess, spawn } from 'node:child_process';
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -1324,7 +1324,15 @@ if (onlyOne) app.whenReady().then(() => {
   ipcMain.on('prepare-to-hear', () => ears.prepare());
   ipcMain.handle('hear', (_e, samples: Float32Array) => ears.hear(samples));
   ipcMain.handle('claude-status', () => search.status());
-  ipcMain.handle('ask-claude', (_e, question) => search.ask(question));
+  ipcMain.handle('ask-claude', (_e, question, about) => search.ask(question, about));
+  let awake: number | undefined;
+  ipcMain.on('keep-awake', (_e, on: boolean) => {
+    if (on) awake ??= powerSaveBlocker.start('prevent-app-suspension');
+    else if (awake !== undefined) {
+      powerSaveBlocker.stop(awake);
+      awake = undefined;
+    }
+  });
   ipcMain.on('cancel-claude', () => search.cancel());
   ipcMain.handle('mac-tools-status', () => macAccess.status());
   ipcMain.handle('mac-tool-run', (_e, call: MacToolCall) => runTrackedMacTool(call));

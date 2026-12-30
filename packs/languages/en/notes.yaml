@@ -706,3 +706,78 @@ news:
     calendar: an event in the calendar
     reminders: a reminder
   nothing-set: not given
+
+# Cooking together, companion/kitchen.py. What {she|he|it} says is read out as it stands here
+kitchen:
+  # For the model that understands what the person wants to cook
+  phrase: |-
+    What is known about their tastes:
+    {known}
+
+    {asked}
+    The person's phrase: “{phrase}”
+  nothing-known: '- nothing'
+  # What goes to the search, nothing about the person in it
+  question:
+    dish: 'A recipe: {what}.'
+    have: 'From: {what}.'
+    avoid: 'Without: {what}.'
+  what-is-there: What do you have at home? Name the products, or a dish you feel like.
+  or-again: 'Or shall we repeat what you liked: {title}?'
+  searching: Let me look for a real recipe.
+  private: I can't search with these words, there is something personal in them. Just say the dish or the products.
+  not-found: I looked, but found no page with a clear recipe, and I won't make one up. Name the dish in another way and I'll look again.
+  only-forbidden: There are recipes, but each has something you can't or won't eat. Name another dish and I'll look again.
+  found: Here is what I found.
+  found-one: 'There is one recipe:'
+  ordinals: [First, Second, Third]
+  dish: '{title}, from {site}{time}.'
+  takes: ', {time}'
+  # An allergy is too serious for a program that compares words
+  look-yourself: 'I looked for ones without: {what}. But do check the ingredients yourself.'
+  which: Which one shall we take?
+  take-it: Shall we take it?
+  no-others: There is nothing else that fits. Name another dish and I'll look again.
+  as-you-like: All right, we won't.
+  begins: 'We are cooking: {title}.'
+  needed: 'You will need:'
+  needed-for: 'You will need, servings {count}:'
+  when-ready: When you have everything, say “next”.
+  step: 'Step {number}.'
+  last-step: The last step.
+  say-next: Say “next” when you are ready to go on.
+  stopped: All right, I've put the recipe away.
+  enjoy: Done, enjoy your meal!
+  did-you-like: When you have tried it, tell me whether you liked it, and I'll remember.
+  remembered-good: 'I''ll remember: you like {title}.'
+  remembered-bad: 'I''ll remember: no more {title}.'
+  # Goes to the memory. words.yaml, kitchen.liked-dish and kitchen.taste, reads it back
+  fact:
+    liked: Liked the dish “{title}”, a recipe from {site}
+    disliked: Did not like the dish “{title}”, a recipe from {site}
+  timer:
+    set: 'The timer is set: {time}.'
+    how-long: How long should the timer be?
+    none: There are no timers now.
+    'off': The timer is off.
+    left: 'The kitchen timer, {time}. Left: {left}.'
+    over: Time is up!
+    over-after: 'Time is up! It has been {time}.'
+    of-step: 'That is the timer of step {step}.'
+    offer: 'Shall I set a timer, {time}?'
+    offer-next: 'Shall I set the next timer, {time}?'
+  time:
+    hour: [hour, hours]
+    minute: [minute, minutes]
+    second: [second, seconds]
+  # What stays in the talk and in the memory instead of the words above
+  kept:
+    ingredients: '[Read out the ingredients of “{title}”]'
+    step: '[Read out step {number} of {count}, “{title}”]'
+    timer: '[Said that the timer went off]'
+  # For {her|his|its} own answers while they cook
+  now: |-
+    [You are cooking together from a recipe. Step {step} of {count} was read out, 0 means only the ingredients so far]
+    {recipe}
+
+    If they ask about the dish, answer from this recipe, briefly. What is not in it, say as your own advice and call it that. Do not list the steps aloud: they will say “next” themselves.

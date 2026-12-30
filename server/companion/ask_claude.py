@@ -287,6 +287,12 @@ def waiting_phrase() -> str:
     return random.choice(language.note("search.waiting"))
 
 
+def failure(error: str, provider: str) -> str:
+    """What she says when the search has not answered."""
+    failed = language.note("search.failed")
+    return failed.get(f"{error}-{provider}") or failed.get(error) or failed["network"]
+
+
 async def retell(context, id: str, fact: str, error: str) -> str:
     """Her reply with Claude/Gemini's answer, or with the reason why there is none."""
     phrase, question = pending.pop(id)
@@ -295,8 +301,7 @@ async def retell(context, id: str, fact: str, error: str) -> str:
         phrase = question
     provider = "gemini" if getattr(context, "claude_provider", "") == "gemini" else "claude"
     if error or not fact.strip():
-        failed = language.note("search.failed")
-        return failed.get(f"{error}-{provider}") or failed.get(error) or failed["network"]
+        return failure(error, provider)
     setattr(context, "last_search_answered_at", time.monotonic())
     sender = language.note(f"search.{provider}.name")
     extra_block = language.note("search.read-before", context=extra_context) + "\n\n" if extra_context else ""

@@ -339,3 +339,67 @@ def dictated(question: str) -> list[str]:
         run.append(match)
         last = value
     return found
+
+
+_PARTS_OF_HOUR = [  # before the numbers: «полтора» is not one of them
+    (r"\bполчас(?:а|ика)\b|\bпол\s+часа\b", "30 минут"),
+    (r"\bполтора\s+часа\b|\bчас\w*\s+с\s+половиной\b", "90 минут"),
+    (r"\bчетверть\s+часа\b", "15 минут"),
+    (r"\bполторы\s+минуты\b", "90 секунд"),
+    (r"\b(?:полминуты|пол\s+минуты)\b", "30 секунд"),
+]
+
+
+def in_digits(text: str) -> str:
+    """Numbers said in words, in digits: «двадцать пять минут» is «25 минут», «полчаса» is «30 минут»."""
+    said = re.sub(
+        r"(?i)\b([а-яё]+)\s+час\w*\s+с\s+половиной\b",
+        lambda m: f"{_value(m[1])} час 30 минут" if _value(m[1]) else m[0], text,
+    )
+    for part, minutes in _PARTS_OF_HOUR:
+        said = re.sub(part, minutes, said, flags=re.IGNORECASE)
+    pieces, last = [], None  # last: the value the next word may be added to
+    for word in re.findall(r"[^\W\d_]+|[\W\d_]+", said):
+        value = _value(word) if word[0].isalpha() else None
+        if value is not None and last and pieces[-1].isspace() and (last >= 100 > value or 100 > last >= 20 and 0 < value < 10):
+            pieces[-2:] = [str(last + value)]
+            last += value
+        else:
+            pieces.append(word if value is None else str(value))
+            last = value if value is not None else last if word.isspace() else None
+    return "".join(pieces)
+
+
+def _value(word: str) -> int | None:
+    return next((VALUES[p.normal_form] for p in MORPH.parse(word.lower()) if p.normal_form in VALUES), None)
+
+
+MEASURES = {  # as in a list of ingredients: an adjective, a noun
+    r"ст(?:ол)?\.?\s?л(?:ож(?:ки|ка|ек)?)?": ("столовая", "ложка"), r"ч(?:айн)?\.?\s?л(?:ож(?:ки|ка|ек)?)?": ("чайная", "ложка"),
+    r"гр?": ("", "грамм"), r"кг": ("", "килограмм"), r"мл": ("", "миллилитр"), r"л": ("", "литр"),
+    r"шт": ("", "штука"), r"зуб": ("", "зубчик"), r"стак": ("", "стакан"), r"щеп": ("", "щепотка"), r"пуч": ("", "пучок"),
+}  # fmt: skip
+
+
+def measures(text: str) -> str:
+    """«2 ст. л.» is «2 столовые ложки», «600 г» is «600 граммов»."""
+    for short, names in MEASURES.items():
+
+        def full(m: re.Match, names=names) -> str:
+            words = [next(p for p in MORPH.parse(name) if {"nomn", "sing"} in p.tag) for name in names if name]
+            if re.search(r"[.,/]", m[1]):
+                said = [w.inflect({"gent", "sing"}) for w in words]
+            else:
+                said = [w.make_agree_with_number(int(m[1])) for w in words]
+                if int(m[1]) % 10 in (2, 3, 4) and int(m[1]) % 100 not in (12, 13, 14) and len(words) == 2:
+                    said[0] = words[0].inflect({"nomn", "plur"})
+            return " ".join([m[1], *(form.word for form in said)])
+
+        text = re.sub(rf"(?i)(\d+(?:[.,/]\d+)?)\s*{short}(?![а-яё])\.?", full, text)
+    return text
+
+
+def counted(n: int, forms: list[str]) -> str:
+    """1 минута, 2 минуты, 5 минут"""
+    few = n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14)
+    return f"{n} {forms[0 if n % 10 == 1 and n % 100 != 11 else 1 if few else 2]}"

@@ -47,6 +47,7 @@ export class MacAccess {
       writableDirs: effectiveWritableDirs(settings.writableDirs),
       permissions: this.permissions,
       flowly: flowlyNames(),
+      timers: true,
       fingerprint: macToolsFingerprint(),
     };
   }

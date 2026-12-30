@@ -9,7 +9,7 @@ from ..chat_history_manager import store_message
 from ..long_term_memory import memory
 from ..mac_tools import advance_read_aloud_on_interrupt, cancel_client_calls
 from ..service_context import ServiceContext
-from .. import debug_trace, events, news
+from .. import debug_trace, events, kitchen, news
 from .conversation_utils import Heard
 from .single_conversation import process_single_conversation
 
@@ -62,6 +62,8 @@ async def handle_conversation_trigger(
     elif msg_type == "event":
         user_input = data["told"]
         metadata = {"event": True} | ({"news": True} if data.get("event") == "news" else {})
+        if data.get("event") == "timer":
+            metadata["timer"] = {key: data.get(key) for key in ("id", "seconds", "step")}
     elif msg_type == "text-input":
         user_input = data.get("text", "")
     elif isinstance(data.get("heard"), str):  # mic-audio-end of an app that recognizes speech by itself
@@ -117,7 +119,7 @@ async def handle_individual_interrupt(
     heard_response: str,
 ):
     if client_uid in current_conversation_tasks:
-        kept = news.interrupted(context, heard_response)
+        kept = kitchen.interrupted(news.interrupted(context, heard_response))
         task = current_conversation_tasks[client_uid]
         if task and not task.done():
             task.cancel()

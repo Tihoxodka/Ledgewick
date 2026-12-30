@@ -62,6 +62,8 @@ function setup() {
   let finish = () => {};
   let answer = (_a: any) => {};
   const questions: string[] = [];
+  const abouts: unknown[] = [];
+  const timers: unknown[] = [];
   const asked: string[] = [];
   const names: object[] = [];
   const speaks: object[] = [];
@@ -73,7 +75,9 @@ function setup() {
     onReady() {},
     onCharacter: (her) => names.push(her),
     onSpeaks: (now) => speaks.push(now),
-    askClaude: (q) => { questions.push(q); return new Promise((r) => { answer = r; }); },
+    askClaude: (q, about) => { questions.push(q); abouts.push(about); return new Promise((r) => { answer = r; }); },
+    onTimer: (timer) => timers.push(timer),
+    onTimersCancelled: (ids) => timers.push(ids),
     cancelClaude() {},
     onMode: (mode) => asked.push(mode),
   });
@@ -83,7 +87,7 @@ function setup() {
   const control = (text: string) => server({ type: 'control', text });
   const tick = () => new Promise((r) => setImmediate(r));
   server({ type: 'set-model-and-conf', conf_uid: 'a' });
-  return { c, names, speaks, sent, lines, server, audio, control, tick, finish: () => finish(), questions, asked, answer: (a: object) => answer(a), types: () => sent.map((m) => m.type) };
+  return { c, abouts, timers, names, speaks, sent, lines, server, audio, control, tick, finish: () => finish(), questions, asked, answer: (a: object) => answer(a), types: () => sent.map((m) => m.type) };
 }
 
 test('lines go one after another, the server is told after the last one', async () => {
@@ -102,6 +106,17 @@ test('lines go one after another, the server is told after the last one', async 
   assert.equal(t.c.state, 'speaking');
   t.control('conversation-chain-end');
   assert.equal(t.c.state, 'idle');
+});
+
+test('the server sets and cancels kitchen timers, a search for a recipe is asked for in its own way', async () => {
+  const t = setup();
+  t.server({ type: 'timer', id: 'a', seconds: 300, step: 2 });
+  t.server({ type: 'timer-cancel', ids: ['a'] });
+  t.server({ type: 'claude-ask', id: 'q', question: 'Рецепт: плов.', about: 'recipe' });
+  t.server({ type: 'claude-ask', id: 'w', question: 'Что такое ледник?' });
+  await t.tick();
+  assert.deepEqual(t.timers, [{ id: 'a', seconds: 300, step: 2 }, ['a']]);
+  assert.deepEqual(t.abouts, ['recipe', undefined]);
 });
 
 test('an interruption: the rest of the old reply is not played, the new one is', async () => {
@@ -349,7 +364,7 @@ test('starting claude: clean environment, an empty folder that is removed, the l
 echo '{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","unifiedWindows":{"seven_day":{"utilization":0.71,"resetsAt":${soon}}}}}'
 echo '{"type":"result","is_error":false,"result":"Лёд."}'`);
   assert.equal(saving(), false);
-  assert.deepEqual(await askClaude('--help?', 'токен', f.file), { text: 'Лёд.' });
+  assert.deepEqual(await askClaude('--help?', 'токен', undefined, f.file), { text: 'Лёд.' });
   delete process.env.ANTHROPIC_API_KEY;
   assert.equal(f.read('question'), '--help?');
   assert.ok(!f.read('env').includes('ANTHROPIC_API_KEY'));
@@ -362,7 +377,7 @@ echo '{"type":"result","is_error":false,"result":"Лёд."}'`);
 test('cancelling stops claude', async () => {
   const f = fake('exec sleep 30');
   const started = Date.now();
-  const answer = askClaude('?', 'т', f.file);
+  const answer = askClaude('?', 'т', undefined, f.file);
   setTimeout(cancelClaude, 100);
   assert.ok('error' in await answer);
   assert.ok(Date.now() - started < 5000);
@@ -434,7 +449,7 @@ fi
 env > $DIR/env; pwd > $DIR/pwd; ls -A > $DIR/ls; printf '%s\\n' "$@" > $DIR/args; cat > $DIR/input
 echo '{"conversation_id":"12345678-1234-1234-1234-1234567890ab","status":"SUCCESS","response":"Лёд."}'`);
   assert.equal(agySaving(), false);
-  assert.deepEqual(await askAgy('Что такое ледник?', f.file), { text: 'Лёд.' });
+  assert.deepEqual(await askAgy('Что такое ледник?', undefined, f.file), { text: 'Лёд.' });
   delete process.env.GEMINI_API_KEY;
   delete process.env.GOOGLE_API_KEY;
   assert.ok(!f.read('env').includes('GEMINI_API_KEY'));
@@ -464,7 +479,7 @@ echo '{"conversation_id":"12345678-1234-1234-1234-1234567890ab","status":"SUCCES
 test('cancelling stops agy, and setClaude passes the provider', async () => {
   const f = fake('exec sleep 30');
   const started = Date.now();
-  const answer = askAgy('?', f.file);
+  const answer = askAgy('?', undefined, f.file);
   setTimeout(cancelAgy, 100);
   assert.ok('error' in await answer);
   assert.ok(Date.now() - started < 5000);

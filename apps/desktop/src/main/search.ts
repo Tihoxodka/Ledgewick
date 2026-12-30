@@ -36,14 +36,15 @@ export class Search {
     return saving() ? 'saving' : 'on';
   }
 
-  async ask(question: unknown): Promise<ClaudeAnswer> {
+  async ask(question: unknown, about?: unknown): Promise<ClaudeAnswer> {
     if (this.status() === 'off' || typeof question !== 'string' || question.length > 300) return { error: 'login' };
     const t0 = Date.now();
+    const prompt = about === 'recipe' ? t('search.prompt.recipe') : t('search.prompt');
     const provider = this.deps.settings().searchProvider;
     debugLog.log('search', 'ask_start', { msg: `${provider}: ${question}`, data: { provider, question } });
     const answer = provider === 'gemini'
-      ? this.noteAgy(await askAgy(question))
-      : await this.withToken((token) => askClaude(question, token));
+      ? this.noteAgy(await askAgy(question, prompt))
+      : await this.withToken((token) => askClaude(question, token, prompt));
     const ms = Date.now() - t0;
     if ('error' in answer) {
       debugLog.log('search', 'ask_error', { level: 'warn', ms, msg: `${provider}: ${answer.error}`, data: { provider, error: answer.error } });

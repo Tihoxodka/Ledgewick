@@ -249,6 +249,9 @@ numbers seen on the screen but not said aloud. The names to hide are asked at th
 The filter knows Russian, English and Swedish only. It cannot recognize names of friends the user said, nor a password made of ordinary
 words.
 
+A recipe is looked for in the same way: the answer is only addresses, `companion/recipes.py` downloads the pages (https, public addresses only) and
+`companion/kitchen.py` reads them out. The model does not write a word of a recipe.
+
 ## Tests
 
 ```sh

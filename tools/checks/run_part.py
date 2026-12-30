@@ -3,11 +3,11 @@ import os, sys, tempfile, time
 sys.path.insert(0, os.getcwd())
 part, parts = int(sys.argv[1]), int(sys.argv[2])
 t0 = time.perf_counter()
-from tests import test_companion, test_english, test_install, test_news, test_pictures
+from tests import test_companion, test_english, test_install, test_kitchen, test_news, test_pictures
 from companion import language
 from loguru import logger
 logger.remove(); logger.add(sys.stderr, level="WARNING")
-tests = {n: test for file in (test_companion, test_english, test_install, test_news, test_pictures) for n, test in vars(file).items() if n.startswith("test_")}
+tests = {n: test for file in (test_companion, test_english, test_install, test_kitchen, test_news, test_pictures) for n, test in vars(file).items() if n.startswith("test_")}
 names = [*tests]
 loaded, slow = time.perf_counter() - t0, []
 root = os.getcwd()

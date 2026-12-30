@@ -447,6 +447,9 @@ export interface NewsBatch { id: number; items: NewsItem[]; more: number }
 /** What the model has to know of Flowly to write down an expense: names, no sums */
 export interface FlowlyNames { currency: string; categories: string[]; accounts: string[] }
 
+/** recipe: only the addresses of pages with recipes */
+export type SearchAbout = 'recipe';
+
 export interface MacToolsStatus {
   enabled: boolean;
   confirmMode: ConfirmMode;
@@ -455,6 +458,8 @@ export interface MacToolsStatus {
   permissions?: MacPermissions;
   /** Only when Flowly is on this computer */
   flowly?: FlowlyNames;
+  /** The app rings kitchen timers and looks for recipes, so the server may offer them */
+  timers?: true;
   /** Fingerprint of the tools' description: the server compares it with its own copy */
   fingerprint: string;
 }
@@ -635,8 +640,11 @@ export interface Api {
   newsDone(id: number, told: boolean): void;
   /** For how many seconds the user has not touched the mouse and the keyboard */
   idleSeconds(): Promise<number>;
+  /** While a timer runs the computer must not fall asleep by itself */
+  keepAwake(on: boolean): void;
   claudeStatus(): Promise<ClaudeStatus>;
-  askClaude(question: string): Promise<ClaudeAnswer>;
+  /** about: what kind of answer is needed, a usual one if not given */
+  askClaude(question: string, about?: SearchAbout): Promise<ClaudeAnswer>;
   cancelClaude(): void;
   /** A lesson was started or ended by voice */
   setMode(mode: Mode): void;

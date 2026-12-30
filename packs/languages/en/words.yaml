@@ -273,3 +273,48 @@ news:
   only-refuses: '^\W*(?:(?:oh|well)\W+)?(?:no|nope|nah|no\s+need|don[''’]?t|do\s+not)(?:\W+(?:no\s+need|need|thanks|thank\s+you|don[''’]?t|do\s+not|add\s+it|not\s+now))*\W*$'
   # A question about what was told
   about: '\bwho\b.{0,20}(?:wrote|writes|written|sent|from)|\bfrom\s+whom\b|\bwhat\b.{0,25}(?:say|says|write|writes|wrote|in\s+it)|\bmessages?\b|\bletters?\b|\bmore\s+about\b|\brepeat\b|\bonce\s+more\b|say\s+(?:it\s+|that\s+)?again|did\s*n[o’'']?t\s+(?:hear|catch)|\b(?:when|what\s+time|where)\s+(?:is|was)\s+(?:it|that|the\s+(?:appointment|meeting))'
+
+# Cooking together, companion/kitchen.py
+kitchen:
+  # Worth asking the model whether the person wants to cook now
+  wish:
+    - '\brecipes?\b|'
+    - '\bwhat\b.{0,40}\b(?:cook|bake|make\s+for\s+(?:dinner|lunch|breakfast|supper))\b|'
+    - '\b(?:want|like|let[’'']?s|going|help|need|time|could|can|shall|should)\b.{0,40}\b(?:cook|bake|roast|fry|stew|make\s+(?:a\s+|some\s+)?(?:dinner|lunch|breakfast|supper|soup|salad|pie|cake|pasta))\b'
+  number: '\b{n}\b'
+  numbers:
+    - '(?:(?:the\s+)?first(?:\s+one)?|number\s+(?:1|one))'
+    - '(?:(?:the\s+)?second(?:\s+one)?|number\s+(?:2|two))'
+    - '(?:(?:the\s+)?(?:third|last)(?:\s+one)?|number\s+(?:3|three))'
+  others: '\bothers?\b|\banother\b|\b(?:something|anything|what)\s+else\b|\bmore\s+(?:recipes|options)\b|\bnone\s+of\b|\bneither\b|\bdifferent\b'
+  'yes': '^\W*(?:(?:oh|well)\W+)?(?:yes|yeah|yep|yup|sure|ok|okay|please|please\s+do|go\s+ahead|do\s+it|alright|all\s+right|of\s+course|let[’'']?s(?:\s+(?:do|take|cook)\s+it|\s+go)?|take\s+it|set\s+it)(?:\W+(?:yes|please|do|it|let[’'']?s|take|cook|set|a|the|timer|go\s+ahead|thanks|thank\s+you))*\W*$'
+  'no': '^\W*(?:(?:oh|well)\W+)?(?:no|nope|nah|no\s+need|don[’'']?t|do\s+not)(?:\W+(?:need|thanks|thank\s+you|don[’'']?t|do\s+not|not\s+now|set|it|want|to))*\W*$'
+  # At the stove a phrase must say nothing else, so that a talk is not taken for it
+  next:
+    - '^\W*(?:(?:ok|okay|well|so|right|yes|yeah|all|alright|and|i[’'']?m|it[’'']?s|that[’'']?s|i\s+have|got|now|go|what|what[’'']?s|the|let[’'']?s|read|tell\s+me)\W+)*'
+    - '(?:next(?:\s+(?:step|one))?|go\s+on|continue|carry\s+on|move\s+on|done|ready|finished|start|begin|go|everything)'
+    - '(?:\W+(?:next|please|step|then|now|to|go|on|start|ready|done))*\W*$'
+  back: '^\W*(?:(?:and|ok|okay|well|please|go|one|step|read|repeat|what\s+was|the|to)\W+)*(?:back|previous(?:\s+(?:step|one))?|last\s+step\s+again)(?:\W+(?:please|a|one|step))*\W*$'
+  repeat: '^\W*(?:(?:ok|okay|sorry|oh|please|can\s+you|could\s+you|say)\W+)*(?:repeat|again|once\s+more|one\s+more\s+time|(?:it|that)\s+again|what\s+did\s+you\s+say|i\s+did\s*n[o’'']?t\s+(?:hear|catch|get)|what\s+step(?:\s+is\s+it|\s+are\s+we\s+(?:on|at))?|where\s+(?:are|were)\s+we)(?:\W+(?:please|it|that|this|the|step|last|again))*\W*$'
+  ingredients: '\bingredients\b|^\W*(?:and\W+)?what\s+do\s+(?:i|we)\s+need\W*$'
+  stop: '\b(?:stop|quit|finish(?:ed)?|done\s+with|enough|no\s+more)\s+(?:the\s+|this\s+|of\s+)?(?:cooking|recipe)|\b(?:close|cancel|put\s+away|forget)\s+(?:the|this)\s+(?:recipe|cooking)|\bnot\s+going\s+to\s+cook'
+  liked: '\b(?:like|liked|love|loved|enjoyed|good|great|tasty|delicious|excellent|yummy|wonderful|amazing|perfect)\b'
+  disliked: '\b(?:not|n[o’'']?t|never)\s+(?:\w+\s+)?(?:like|liked|good|great|tasty|enjoy|love|work|really)\b|\bdid\s*n[o’'']?t\b|\bso[- ]so\b|\bawful|\bterrible|\bdisgusting|\btoo\s+salty|\bhated?\b|\bbad\b|\byuck'
+  about-food: '\bdish|\brecipe|\bfood|\btast[ey]|\bdinner|\blunch|\bbreakfast|\bsupper|\bcooked|\bate\b'
+  # A question about the dish on the stove, besides the names of its products
+  about-dish: '\binstead\b|\breplace|\bsubstitut|\boven\b|\bpan\b|\bpot\b|\bdegrees\b|\bdish\b|\brecipe\b|\bsalt|\bburn|\bstep\b'
+  # Facts of the memory that say something about food. The last ones are of notes.yaml, kitchen.fact
+  taste: 'allerg|intoleran|vegetarian|vegan|\bdiet|lactose|gluten|c(?:o)?eliac|\b(?:not|n[’'']?t|never)\s+(?:eat|like|drink|stand)|\bdislikes\b|\bhates\b|favou?rite\s+(?:dish|food|dessert|soup|salad|cuisine)|\b(?:likes|loves)\b.{0,40}(?:eat|dish|food|cuisine|spicy|sweet|meat|fish|soup|vegetable|fruit|cheese)|\bliked?\s+the\s+dish'
+  liked-dish: '^Liked the dish “([^”]+)”'
+  timer: '\btimers?\b'
+  timer-on: '\b(?:set|start|put|need|give|add|make|run)\b'
+  timer-off: '\b(?:cancel|stop|remove|delete|clear|kill|turn\s+off|switch\s+off|no\s+need)\b'
+  timer-left: '\bhow\s+(?:much|long|many)\b|\bleft\b|\bwhen\b|\bwhat\b'
+  # Lengths of time in a phrase and in a step. No round brackets that catch
+  hour: '(?:hours?|hrs?)(?![^\W\d_])'
+  minute: '(?:minutes?|mins?)(?![^\W\d_])'
+  second: '(?:seconds?|secs?)(?![^\W\d_])'
+  range: '\s*(?:-|–|—|or|to)\s*'
+  and: 'and'
+  # What means one of them without a number. In English that is "an hour", which has one
+  alone: '(?!)'
