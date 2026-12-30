@@ -8,7 +8,7 @@ import numpy as np
 from loguru import logger
 
 from .ask_claude import may_ask, pending, pending_context
-from .mac_tools import cancel_client_calls, resolve_tool_result, tools_fingerprint
+from .mac_tools import cancel_client_calls, flowly_names, resolve_tool_result, tools_fingerprint
 from . import debug_trace, events, language, news
 from .watch_together import (
     build_reaction_prompt,
@@ -489,9 +489,13 @@ class WebSocketHandler:
             "writableDirs": data.get("writableDirs") or [],
             "permissions": data.get("permissions") or {},
         }
+        traced = dict(status)
+        if flowly := flowly_names(data.get("flowly")):
+            status["flowly"] = flowly
+            traced["flowly"] = True  # the names of somebody's accounts are not for the logs
         for target in filter(None, (context, context.instead)):
             target.mac_tools_status = status
-        debug_trace.emit("mac_tools", "status_sync", client_uid=client_uid, data=status)
+        debug_trace.emit("mac_tools", "status_sync", client_uid=client_uid, data=traced)
         theirs = data.get("fingerprint")
         if theirs and theirs != tools_fingerprint():
             note = "The app and the server describe the Mac tools differently: update the older one"

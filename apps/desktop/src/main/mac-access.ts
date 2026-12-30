@@ -4,6 +4,7 @@ import { basename } from 'node:path';
 import { t } from '../i18n/index.ts';
 import { macToolsFingerprint } from '../mac-tools';
 import type { ConfirmMode, MacPermissions, MacToolsStatus, Settings } from '../settings';
+import { flowlyNames } from './flowly';
 import type { MacAssistant } from './mac-assistant';
 import type { News } from './news';
 import { effectiveWritableDirs } from './mac-policy';
@@ -45,6 +46,7 @@ export class MacAccess {
       reminderList: settings.reminderList || settings.character.name,
       writableDirs: effectiveWritableDirs(settings.writableDirs),
       permissions: this.permissions,
+      flowly: flowlyNames(),
       fingerprint: macToolsFingerprint(),
     };
   }

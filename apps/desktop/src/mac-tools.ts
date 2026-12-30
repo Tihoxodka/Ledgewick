@@ -11,7 +11,7 @@ export interface MacToolSpec {
   /** text: returns foreign text (a letter, a page, a file); names: only foreign names */
   foreign: '' | 'names' | 'text';
   /** Who runs it */
-  runs: 'swift' | 'mail' | 'safari' | 'files' | 'cloud';
+  runs: 'swift' | 'mail' | 'safari' | 'files' | 'cloud' | 'flowly';
 }
 
 export const MAC_TOOLS = description.tools as Record<string, MacToolSpec>;

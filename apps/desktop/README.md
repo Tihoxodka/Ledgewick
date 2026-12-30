@@ -119,6 +119,17 @@ The tools are described once, in [shared/mac-tools.json](../../shared/mac-tools.
 - replacing a file, an important button, a program or a script, and any action after reading foreign text need a "yes" in a
   window that shows facts from the screen and not the model's words.
 
+## Expenses in Flowly
+
+If [Flowly](https://github.com/Tihoxodka/Flowly), a budget app, is on the same computer, she writes down what you spent: "I spent 12 on coffee". Open
+Flowly once, and she finds it by itself, there is nothing to set up. The next times it may be closed: the expense waits and appears when it is opened.
+
+- Flowly tells the currency and the names of its categories and accounts in `companion/plan.json` beside its data. They go to your own server, so
+  that the model chooses among real ones. Your spending and balances are not read.
+- Every expense is a file in `companion/inbox`; Flowly checks it, writes it down and offers "Undo".
+- She only adds expenses. Changing and deleting them, income and transfers are up to you.
+- Without Flowly the model does not hear of any of this.
+
 ## On Linux
 
 New, and tried only in containers, not yet on a real desktop: [what was tried](#what-was-tried-on-linux).
@@ -199,6 +210,7 @@ Good to know before changing something there:
 | `src/main/mail-index.ts`, `mail-file.ts` | letters from the files of Mail, read-only: asking Mail itself makes its window stand still |
 | `src/main/mac-files.ts`, `mac-mail.ts`, `mac-safari.ts`, `mac-xlsx.ts`, `mac-run.ts` | files, Mail, Safari, tables, helpers |
 | `src/main/chat.ts`, `src/main/pictures.ts`, `src/renderer/picture-message.ts` | the talk in a window, the pictures she has drawn: kept in `pictures` of the app's data, those of incognito only in memory |
+| `src/main/flowly.ts` | expenses for the app Flowly |
 | `src/main/search.ts`, `agy.ts`, `claude.ts` | questions to Gemini and Claude on the user's subscription |
 | `src/main/mlx-tts.ts`, `src/main/voice-samples.ts`, `src/renderer/local-voice.ts` | the voice on the Mac and its recordings |
 | `src/main/ears.ts`, `src/main/ears-worker.ts` | speech recognition on the Mac |

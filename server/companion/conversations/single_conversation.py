@@ -231,6 +231,7 @@ async def process_single_conversation(
                 and not watch_toggle_note
                 and might_need_mac_tools(
                     input_text,
+                    flowly=bool((getattr(context, "mac_tools_status", None) or {}).get("flowly")),
                     has_recent_context=has_recent_mac,
                     recent_dialogue="\n".join(recent_turns[-2:]),
                     front_app=front_app,

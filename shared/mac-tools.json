@@ -3,7 +3,7 @@
   "fields": {
     "changes": "changes or opens something, not only reads",
     "foreign": "text: returns foreign text (a letter, a page, a file); names: only foreign names; empty: nothing foreign",
-    "runs": "who runs it: swift (native/mac_tools.swift), mail, safari, files, cloud"
+    "runs": "who runs it: swift (native/mac_tools.swift), mail, safari, files, cloud, flowly (the app Flowly; the tool exists only where it is)"
   },
   "tools": {
     "reminders_list": { "category": "reminders", "changes": false, "foreign": "", "runs": "swift" },
@@ -30,6 +30,7 @@
     "ui_set_values": { "category": "ui", "changes": true, "foreign": "", "runs": "swift" },
     "ui_type_text": { "category": "ui", "changes": true, "foreign": "", "runs": "swift" },
     "ui_click": { "category": "ui", "changes": true, "foreign": "", "runs": "swift" },
-    "cloud_analyze": { "category": "cloud", "changes": true, "foreign": "text", "runs": "cloud" }
+    "cloud_analyze": { "category": "cloud", "changes": true, "foreign": "text", "runs": "cloud" },
+    "expense_add": { "category": "expenses", "changes": true, "foreign": "", "runs": "flowly" }
   }
 }

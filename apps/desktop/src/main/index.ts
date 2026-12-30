@@ -26,6 +26,7 @@ import { certificateOf, ServerRoute } from './connection';
 import { debugLog } from './debug-log';
 import { DebugWindow } from './debug-window';
 import { Ears, type EarsProcess } from './ears';
+import { watchFlowly } from './flowly';
 import { findServers, knownComputers } from './find-servers';
 import { GnomeWindows } from './gnome-windows';
 import { hearReminders } from './linux-reminders';
@@ -1262,6 +1263,7 @@ if (onlyOne) app.whenReady().then(() => {
     onChange: () => refreshMenus(),
   });
   macAccess = new MacAccess({ assistant: macAssistant, news, settings: () => settings, update, onPermissions: refreshMenus });
+  watchFlowly(sendSettings); // the window tells the server about the tools after every change
   search = new Search({ tokenFile: userFile('claude-token'), settings: () => settings, update });
   screenHelper = new ScreenHelper(helper('screen'));
   speech = new MlxTts({

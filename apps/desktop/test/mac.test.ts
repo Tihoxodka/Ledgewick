@@ -609,7 +609,7 @@ test('the shared description of tools: the app and the Swift helper know the sam
     if (t.runs === 'swift') assert.ok(cases.has(name), `${name} is in mac_tools.swift`);
     assert.ok(!questionFor(name, {}).title.includes(name), `${name}: the question is written in words`);
   }
-  assert.equal(Object.keys(MAC_TOOLS).length, 25);
+  assert.equal(Object.keys(MAC_TOOLS).length, 26);
   // The fingerprint changes with the meaning and does not depend on the order and labels
   const base = macToolsFingerprint();
   assert.match(base, /^[0-9a-f]{8}$/);

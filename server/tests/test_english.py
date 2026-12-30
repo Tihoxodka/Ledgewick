@@ -151,6 +151,9 @@ def test_what_the_words_mean():
     with english():
         means("mac.may-need", ["Remind me to buy milk", "What do I have tomorrow?", "Any new letters?", "Is there a message from the dentist?", "Open the file"],
               ["How are you?", "I am tired today", "Tell me a joke"], her="Milla")
+        means("mac.expense", ["I spent a lot", "Log this expense", "Put it in Flowly"], ["I am tired", "It is expensive"])
+        means("mac.paid", ["I bought bread", "Paid for petrol"], ["I am tired", "A costume"])
+        means("mac.says-amount", ["12.50", "twenty-five", "a hundred", "ten bucks"], ["a lot", "some money"])
         means("search.asking", ["What is the news?", "how much is a flight to Rome", "look it up"], ["I like tea.", "Good night"])
         means("search.small-talk", ["How are you?", "Can you hear me?", "And you?", "What do you think?"], ["How are you made?", "What do you think about the war in 1812?"])
         means("mac.go-ahead", ["Yes, please", "go ahead!"], ["yes but later", "no"])
