@@ -6,7 +6,7 @@ import {
 import { isKnown, newOnes, roleOf, titleOf } from '../motion-roles.ts';
 import { workModeFor } from '../mac-tools.ts';
 import { Character } from './character.ts';
-import { Conversation, type Image, mergeVoiceAudio } from './conversation.ts';
+import { Conversation, type Image } from './conversation.ts';
 import { Gestures, requestedGesture } from './gestures.ts';
 import { LocalVoice } from './local-voice.ts';
 import { Mic } from './mic.ts';
@@ -14,6 +14,7 @@ import { followWording } from './page-texts.ts';
 import { mayTellNews, NewsDesk } from './news.ts';
 import { Timers } from './timers.ts';
 import { AWAY_SECONDS, shouldSpeakUp, shouldTease, Teaser } from './proactive.ts';
+import { PhraseEnd, SHORT_PAUSE_MS } from './phrase-end.ts';
 import { Roam } from './roam.ts';
 import { Voice } from './voice.ts';
 import { looped, movements } from './vrma.ts';
@@ -22,8 +23,7 @@ declare global {
   interface Window { api: Api }
 }
 
-/** Silence this long counts as the end of a phrase. In a foreign language people think longer */
-const PAUSE_MS = 1500;
+/** In the lesson this silence ends a phrase: people think longer in a foreign language. Otherwise phrase-end.ts decides */
 const LESSON_PAUSE_MS = 1800;
 
 const { api } = window;
@@ -236,31 +236,28 @@ const within = (ms: number) => Promise.race([
   new Promise<ScreenText>((r) => setTimeout(r, ms, [])),
 ]);
 
-let speechGen = 0;
-let deferredAudio: Float32Array | undefined;
+const phraseEnd = new PhraseEnd({
+  words: (audio) => api.hear(audio),
+  send: async (audio, heard, still) => {
+    const [images, windows] = await Promise.all([seeScreen(), within(700)]);
+    if (!still()) return false; // the person went on while the screen was being taken
+    conversation.userStoppedSpeaking(audio, images, windows, Date.now(), heard);
+    return true;
+  },
+});
 
 const mic = new Mic({
+  onSound: () => phraseEnd.sound(),
+  onNoise: () => phraseEnd.noise(),
   onStart: () => {
-    speechGen++;
     conversation.userStartedSpeaking();
     if (settings?.mode === 'teacher') return; // its words are heard by the server, in two languages
     screenText = api.screenText();
     if (settings?.hearing === 'mac') api.prepareToHear();
   },
-  onEnd: async (audio) => {
-    const gen = speechGen;
-    const combined = deferredAudio ? mergeVoiceAudio(deferredAudio, audio) : audio;
-    deferredAudio = undefined;
-    if (settings?.mode === 'teacher') return conversation.userStoppedSpeaking(combined, [], []);
-    const [images, windows, heard] = await Promise.all([
-      seeScreen(), within(700), settings?.hearing === 'mac' ? api.hear(combined).catch(() => null) : null,
-    ]);
-    if (gen !== speechGen) {
-      // The user began to finish the phrase while the screen was being taken: merge it with the next piece
-      deferredAudio = combined;
-      return;
-    }
-    conversation.userStoppedSpeaking(combined, images, windows, Date.now(), heard);
+  onEnd: (audio) => {
+    if (settings?.mode === 'teacher') conversation.userStoppedSpeaking(audio, [], []);
+    else void phraseEnd.silence(audio);
   },
 });
 
@@ -668,11 +665,10 @@ async function apply(next: Settings) {
   void settle();
   if (!previous || usesMic(next) !== usesMic(previous) || next.headphones !== previous.headphones
     || next.mode !== previous.mode) {
-    speechGen++;
-    deferredAudio = undefined;
+    phraseEnd.reset();
     conversation.cancelListening();
     // Not next: Quiet or another mode may have been chosen while the model was loading
-    const pause = settings.mode === 'teacher' ? LESSON_PAUSE_MS : PAUSE_MS;
+    const pause = settings.mode === 'teacher' ? LESSON_PAUSE_MS : SHORT_PAUSE_MS;
     await mic.set(usesMic(settings), settings.headphones, pause).catch((e) => {
       api.debugEvent({ cat: 'ui', event: 'mic_error', level: 'error', msg: String(e) });
       say(t('bubble.no-microphone', { error: e }));

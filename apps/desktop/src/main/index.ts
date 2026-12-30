@@ -621,10 +621,17 @@ async function saveStress(person: ServerAnswers['person']) {
 /** The words in the recording of a voice: from the ears of this Mac or of the server. They are written nowhere on the way */
 async function wordsIn(samples: Int16Array): Promise<string> {
   const here = ears.ready ? await ears.hear(Float32Array.from(samples, (x) => x / 32_768)) : null;
-  if (here !== null) return here;
-  const url = new URL('/hearing', (await route.pick()).replace(/^ws/, 'http'));
-  const res = await net.fetch(url.href, { method: 'POST', headers: { 'X-Ledgewick-App': '1' }, body: new Uint8Array(samples.slice().buffer), signal: AbortSignal.timeout(15_000) });
-  return res.ok ? (await res.json() as { text: string }).text : ''; // an older server cannot do it
+  return here ?? await heardByServer(await route.pick(), samples, 15_000) ?? ''; // an older server cannot do it
+}
+
+/** Later than this the words do not help to find the end of a phrase, see renderer/phrase-end.ts */
+const HEAR_LIMIT_MS = 700;
+
+/** null: it cannot, or there was no answer in time */
+async function heardByServer(address: string, samples: Int16Array, limitMs: number): Promise<string | null> {
+  const url = new URL('/hearing', address.replace(/^ws/, 'http'));
+  const res = await net.fetch(url.href, { method: 'POST', headers: { 'X-Ledgewick-App': '1' }, body: new Uint8Array(samples.slice().buffer), signal: AbortSignal.timeout(limitMs) });
+  return res.ok ? (await res.json() as { text: string }).text : null;
 }
 
 /** Puts the Python with the voice on this Mac, see tools/voice.sh. '' or what went wrong */
@@ -1322,7 +1329,8 @@ if (onlyOne) app.whenReady().then(() => {
   ipcMain.handle('screenshot', takeScreenshot);
   ipcMain.handle('screen-text', readScreen);
   ipcMain.on('prepare-to-hear', () => ears.prepare());
-  ipcMain.handle('hear', (_e, samples: Float32Array) => ears.hear(samples));
+  ipcMain.handle('hear', async (_e, samples: Float32Array) => (settings.hearing === 'mac' ? await ears.hear(samples) : null)
+    ?? heardByServer(route.url || settings.wsUrl, Int16Array.from(samples, (x) => Math.max(-1, Math.min(1, x)) * 32_767), HEAR_LIMIT_MS).catch(() => null));
   ipcMain.handle('claude-status', () => search.status());
   ipcMain.handle('ask-claude', (_e, question, about) => search.ask(question, about));
   let awake: number | undefined;

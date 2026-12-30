@@ -102,6 +102,13 @@ the stressed vowel in capitals: `мАша мАши мАше`. The window of the 
 
 Without it the server speaks.
 
+## When a phrase is over
+
+After 0.8 s of silence the app asks for the words said so far, from the Mac or from the server (`POST /hearing`, nothing is kept). The recognizer puts a full
+stop or a question mark after a finished thought: such a phrase is sent at once. After "set a timer for" there is no mark, and she waits until 2.5 s.
+Without words, or if they take longer than 0.7 s, 1.5 s of silence decide. Whoever goes on speaking is not cut off: the pieces become one phrase. The lesson
+always waits 1.8 s. The rule is in `src/renderer/phrase-end.ts`.
+
 ## Speech recognition on the Mac
 
 In the menu, "Speech recognition". The app copies the model from the server (220 MB for Russian, 640 MB for English) into `hearing` beside the settings and

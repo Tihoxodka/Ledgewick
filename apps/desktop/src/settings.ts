@@ -631,7 +631,7 @@ export interface Api {
   screenText(): Promise<ScreenText>;
   /** With recognition on this Mac: the person has begun to speak */
   prepareToHear(): void;
-  /** The words of 16 kHz sound. null: the server has to hear it */
+  /** The words of 16 kHz sound, from this Mac or the server. null: not known in time, the server hears it with the phrase */
   hear(samples: Float32Array): Promise<string | null>;
   front(): Promise<Front>;
   /** What has come to Messages and Mail since the last batch that was told, null if nothing */

@@ -1,6 +1,6 @@
 [project]
 name = "companion-server"
-version = "0.2.2"  # the same as in apps/desktop/package.json
+version = "0.2.3"  # the same as in apps/desktop/package.json
 description = "The server of a voice companion: speech recognition, the talk, long-term memory and a voice"
 license = "MIT"
 requires-python = ">=3.12,<3.13"

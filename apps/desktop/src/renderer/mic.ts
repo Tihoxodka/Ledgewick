@@ -2,6 +2,10 @@ import { MicVAD } from '@ricky0123/vad-web';
 
 interface Hooks {
   onStart(): void;
+  /** The first sound of what may be speech, a third of a second before onStart */
+  onSound(): void;
+  /** It was too short for speech */
+  onNoise(): void;
   onEnd(audio: Float32Array): void;
 }
 
@@ -42,8 +46,10 @@ export class Mic {
       positiveSpeechThreshold: headphones ? 0.58 : 0.68,
       negativeSpeechThreshold: headphones ? 0.40 : 0.48,
       minSpeechMs: headphones ? 350 : 420,
-      redemptionMs: pauseMs, // a pause this long counts as the end of a phrase
+      redemptionMs: pauseMs, // after a pause this long the sound is given away
       preSpeechPadMs: 600,
+      onSpeechStart: () => this.hooks.onSound(),
+      onVADMisfire: () => this.hooks.onNoise(),
       onSpeechRealStart: () => this.hooks.onStart(),
       onSpeechEnd: (audio) => this.hooks.onEnd(audio),
     });
