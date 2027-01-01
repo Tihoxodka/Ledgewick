@@ -10,7 +10,7 @@ import { basename, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { isDeepStrictEqual } from 'node:util';
 import { outline } from '../debug-sanitize';
-import { isLanguage, languageFor, localizeWardrobeCategory, type Speaks, t, useGender, useLanguage, useSystem } from '../i18n';
+import { isLanguage, languageFor, localizeWardrobeCategory, localizeWardrobeItem, type Speaks, t, useGender, useLanguage, useSystem } from '../i18n';
 import {
   characterName, type ChatEvent, type DebugEventInput, type DebugStateSnapshot, filterWear, type Front, type MotionsMade,
   groupWardrobe, isWatchIgnoredApp, type MacToolCall, type MacToolResult, type Mode, type Place, putOn,
@@ -818,7 +818,7 @@ function wardrobeMenu(): MenuItemConstructorOptions[] {
     const group = key.split(': ')[0];
     const isRadio = key.includes(': ') && MANDATORY_RADIO_GROUPS.has(group);
     return {
-      label: labels[key] ?? fallbackLabel,
+      label: labels[key] ?? localizeWardrobeItem(key, fallbackLabel),
       type: isRadio ? 'radio' : 'checkbox',
       checked: currentWear[key] ?? worn,
       click: (i) => {

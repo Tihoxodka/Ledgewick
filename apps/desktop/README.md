@@ -75,8 +75,8 @@ The two are never glued together: any motion fits any model. Without a model the
   the app turns into a `.vrm` by itself. An `.fbx` has to be saved as `.glb` first, in Blender for example. A model from VRoid Studio also gets
   the faces it lacks (a smirk, boredom, shyness and so on). Clothes can be changed in the menu only if the model was prepared for that;
   otherwise another outfit is another `.vrm`. Incognito has a model of its own, of an adult character: `.alt.vrm`
-  in the folder `models`, or the path in `incognitoModel` of the settings. The names of the clothes in the menu come from the model;
-  `wardrobe.json` in `models` may give others: `{"clothes/coat": "Raincoat"}`.
+  in the folder `models`, or the path in `incognitoModel` of the settings. The names of the clothes in the menu come from the model, those of the
+  ready one from the packs; `wardrobe.json` in `models` may give others: `{"clothes/coat": "Raincoat"}`.
 - **Motions:** `.fbx` from Mixamo, `.vrma`, `.glb`, `.bvh`, many at once or a whole folder. The name of the file says what the motion is for
   (`Waving.fbx`); with another name it becomes a new motion. A looped one stays in place and its end is joined to its beginning. The old one
   can be taken back at any time.

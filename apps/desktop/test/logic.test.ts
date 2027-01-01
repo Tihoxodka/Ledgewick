@@ -27,7 +27,7 @@ import { ChatHistory } from '../src/chat-history.ts';
 import { fileName, keepPicture } from '../src/picture-files.ts';
 import { MAC_TOOLS, workModeFor } from '../src/mac-tools.ts';
 import { matchesDebugFilter, newTraceId, sanitizeDebugValue } from '../src/debug-sanitize.ts';
-import { localizeWardrobeCategory } from '../src/i18n/index.ts';
+import { localizeWardrobeCategory, localizeWardrobeItem } from '../src/i18n/index.ts';
 import {
   allowsProactive, evalCondition, filterWear, groupWardrobe, isHiddenWear, isWatchIgnoredApp,
   isWatchMediaApp, normalizeTalkMode, putOn, sanitizeWatchAppContext, usesMic, usesVoiceOutput,
@@ -787,6 +787,8 @@ test('wardrobe: conditions of visibility and groups by category', () => {
   assert.equal(localizeWardrobeCategory('clothes'), 'Одежда');
   assert.equal(localizeWardrobeCategory('face'), 'Лицо');
   assert.equal(localizeWardrobeCategory('wings'), 'wings', 'a name without a translation is shown as it is');
+  assert.equal(localizeWardrobeItem('clothes/top: sweater', 'top: sweater'), 'Верх: свитер');
+  assert.equal(localizeWardrobeItem('clothes/cap', 'cap'), 'cap');
 
   // Mutually exclusive English radio groups swap cleanly via putOn()
   const blWardrobe = {

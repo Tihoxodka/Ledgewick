@@ -45,7 +45,7 @@
 Ask naturally in voice or chat. Before changing anything already in your calendar, Ledgewick shows the old and new time and waits for your confirmation.
 
 <p align="center">
-  <img src="docs/assets/companion-talk.gif" alt="A fox character is asked in the chat to move a dentist appointment, shows a question with the old and the new time, and moves it after a click" width="100%" />
+  <img src="docs/assets/companion-talk.gif" alt="A white-haired girl in a sweater and trousers is asked in the chat to move a dentist appointment, shows a question with the old and the new time, and moves it after a click" width="100%" />
 </p>
 
 ### 👀 Ask about what's on your screen
@@ -53,7 +53,7 @@ Ask naturally in voice or chat. Before changing anything already in your calenda
 It only looks at your screen when you ask — and answers back in your language.
 
 <p align="center">
-  <img src="docs/assets/companion-screen.gif" alt="A woman in office clothes is asked what a notice in Swedish on the screen says, and answers in English that the water will be off on Wednesday from 9 to 12" width="100%" />
+  <img src="docs/assets/companion-screen.gif" alt="The same girl in a jacket and a skirt is asked what a notice in Swedish on the screen says, and answers in English that the water will be off on Wednesday from 9 to 12" width="100%" />
 </p>
 
 ### 🪟 Lives on the ledges of your windows
@@ -61,15 +61,15 @@ It only looks at your screen when you ask — and answers back in your language.
 Walks along the bottom of your desktop, leaps onto open windows, and sits right on their edges.
 
 <p align="center">
-  <img src="docs/assets/companion-walk.gif" alt="A green robot walks across the desktop, jumps onto a window and sits on its edge" width="82%" />
+  <img src="docs/assets/companion-walk.gif" alt="The girl in the sweater walks across the desktop, jumps onto a window and sits on its edge" width="82%" />
 </p>
 
 ### Not Only Anime
 
-Your companion can be a realistic person, a robot, an animal, a wizard, or an anime character. Any `.vrm` works — and so does any `.glb` with a human skeleton (a head, two arms, and two legs). The same motions carry over to all of them, and lips and facial expressions animate whenever the model includes the shapes for them.
+Your companion can be a realistic person, a robot, an animal, a wizard, or an anime character. The white-haired girl from the icon is ready to take in the first window, with a sweater, a jacket, trousers and skirts to choose from. Any other `.vrm` works too — and so does any `.glb` with a human skeleton (a head, two arms, and two legs). The same motions carry over to all of them, and lips and facial expressions animate whenever the model includes the shapes for them.
 
 <p align="center">
-  <img src="docs/assets/companion-characters.gif" alt="Six characters side by side: a man in a suit, a robot, a fox, a wizard, a tiger and an anime girl, each with a gesture of its own" width="100%" />
+  <img src="docs/assets/companion-characters.gif" alt="Six characters side by side: a man in a suit, a robot, a fox, a wizard, a tiger and the white-haired girl, each with a gesture of its own" width="100%" />
 </p>
 
 <table>
@@ -178,7 +178,7 @@ The app automatically discovers the server on localhost, on your LAN, or over Ta
 | **Server on Linux** *(fastest)* | `systemd` + **NVIDIA GPU with 12 GB VRAM** *(tested on RTX 3080 Ti)* · ~20 GB disk | ~1 s to first words. Optional image generation adds **+21 GB** |
 | **Server on Mac** *(all-in-one)* | **Apple Silicon + 24 GB memory** *(tested on M4)* · ~12 GB disk | Can be the same Mac running the app. Answers start in 2–4 s instead of ~1 s |
 | **No NVIDIA GPU** *(fallback)* | CPU or Ollama-supported AMD GPU on Linux | Everything except drawing works, but answers are slower ([details](server/README.md#without-an-nvidia-card)) |
-| **3D Character** | Any `.vrm`, or a `.glb` with a human skeleton ([not only anime](#not-only-anime)) | Not bundled due to licences; first launch can download a free pixiv sample or guide you to VRoid Studio |
+| **3D Character** | Any `.vrm`, or a `.glb` with a human skeleton ([not only anime](#not-only-anime)) | The first launch offers a [ready one](models/ginpatsu) (13 MB) or guides you to VRoid Studio |
 | **Custom Motions** *(optional)* | 30 built-in motions included | Drop `.fbx` ([Mixamo](https://www.mixamo.com)), `.vrma`, `.glb`, or `.bvh` directly onto the character ([docs/MOTIONS.md](docs/MOTIONS.md)) |
 
 ---
@@ -261,7 +261,8 @@ The server already ships with a built-in voice. For a more natural custom voice 
 | :--- | :--- |
 | **[`apps/desktop`](apps/desktop)** | Desktop app for Mac and Linux — 3D character renderer, microphone, chat, setup wizard, and OS tools |
 | **[`server`](server)** | Companion server — speech recognition, conversation engine, long-term memory, TTS voice, and optional drawing |
-| **[`shared`](shared)** | Definitions shared by app and server — tool schemas and ready-to-use sample model metadata |
+| **[`shared`](shared)** | Definitions shared by app and server — tool schemas and where the ready character is downloaded from |
+| **[`models`](models/ginpatsu)** | The ready character, its licence, and the script that made its clothes |
 | **[`packs`](packs)** | Language packs with all UI/prompt texts and character presets |
 | **[`catalog`](catalog)** | Model registry — role, disk size, licence, and checksums |
 | **[`docs`](docs)** | Motions &amp; sources ([MOTIONS.md](docs/MOTIONS.md)) and builds ([RELEASES.md](docs/RELEASES.md)) |
@@ -287,12 +288,11 @@ Ledgewick's own code is released under the **[MIT licence](LICENSE)**: use it, m
 | **Models &amp; voices** | Downloaded separately under their own licences — see [catalog/models.yaml](catalog/models.yaml). **Silero** and **Fish Audio S2-Pro** are **non-commercial use only** |
 
 <details>
-<summary><strong>🎭 Showcase character credits</strong> <em>(none of these models are stored in the repository)</em></summary>
+<summary><strong>🎭 Showcase character credits</strong> <em>(only the white-haired girl is stored in the repository)</em></summary>
 
 - **Robot, fox, and tiger** — *Polybot*, *Megan The Fox*, and *Cool Tiger* from [100Avatars](https://github.com/toxsam/open-source-avatars) by Polygonal Mind (CC0).
 - **Man in a suit and wizard** — created with [VRM Avatar Maker](https://github.com/ffunch/vrm-avatar-maker) (CC0).
-- **Anime girl** — official [VRM sample](https://github.com/vrm-c/vrm-specification/tree/master/samples) by pixiv Inc. ([VRM Public License 1.0](https://vrm.dev/licenses/1.0/)).
-- **Woman reading the notice** — [Business Lady](https://www.cgtrader.com/3d-models/character/woman/business-lady-office-girls-game-ready) by Ida Faber, a purchased model whose licence allows screenshots and videos but not redistributing the model itself.
+- **White-haired girl** — [銀髪ちゃん](https://hub.vroid.com/en/characters/795763340701219720/models/2128180351690906135) by 無名のしろしろ, recoloured and with new clothes ([what was changed and the conditions](models/ginpatsu/README.md)).
 
 </details>
 

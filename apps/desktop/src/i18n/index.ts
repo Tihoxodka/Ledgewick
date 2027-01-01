@@ -67,3 +67,8 @@ export function localizeWardrobeCategory(category: string): string {
   return texts[`wardrobe.${category}`] ?? category;
 }
 
+/** The name of a piece of clothing by its id (e.g. 'clothes/top: sweater'). One the packs do not know keeps the name from the model */
+export function localizeWardrobeItem(key: string, name: string): string {
+  return texts[`wardrobe.${key}`] ?? name;
+}
+

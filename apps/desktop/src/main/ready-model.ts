@@ -1,4 +1,4 @@
-/** A model for a person who has none: downloaded from its author's page, never kept in the repository. */
+/** A model for a person who has none: downloaded from a fixed address, never built into the app. Ours lies in models/. */
 import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
