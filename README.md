@@ -296,7 +296,9 @@ Ledgewick's own code is released under the **[MIT licence](LICENSE)**: use it, m
 
 </details>
 
----
+<p align="center">
+  <img src="docs/assets/readme-footer.svg" alt="A robot, a person and a fox look out from behind the edge of a window: the companion can be any character" width="100%" />
+</p>
 
 <p align="center">
   <sub><a href="#top">↑ Back to top</a></sub>
