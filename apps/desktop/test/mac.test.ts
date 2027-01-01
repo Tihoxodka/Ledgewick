@@ -356,7 +356,7 @@ test('foreign text: a question in the same reply, one per reply for small things
     assert.match(a.asked[0].detail, /сообщения/);
     assert.match(a.asked[0].detail, /• Раз\n• Два/);
     await a.run('calendar_add', { title: 'Зубной', start: '2026-12-22T10:00' });
-    assert.match(a.asked[1].detail, /«Зубной»\nНачало: вт, 22 декабря, 10:00/);
+    assert.match(a.asked[1].detail, /«Зубной»\nНачало: вт, 22 декабря(?: 2026 г\.)?, 10:00/);
     await a.run('fs_write', { path: '~/Desktop/a.txt', content: 'x' });
     await a.run('fs_write', { path: '~/Desktop/b.txt', content: 'x' });
     assert.equal(a.asked.length, 4, 'about every file separately');
@@ -627,7 +627,13 @@ test('the confirmation window cannot hide a real name or the tail of a text', ()
   assert.equal(plainLine('Счёт\u202Efdp.command'), 'Счётfdp.command');
   assert.equal(plainLine('Да\n\n\n\nНет'), 'Да Нет');
   assert.match(preview('а'.repeat(400)), /ещё 50 симв\./);
+});
+
+test('a date names its year only when it is not this one', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 5, 15) });
   assert.equal(when('2026-12-22'), 'вт, 22 декабря');
+  t.mock.timers.setTime(new Date(2027, 5, 15).getTime());
+  assert.equal(when('2026-12-22'), 'вт, 22 декабря 2026 г.');
 });
 
 test('reminders_complete takes an array of titles and fills in the default list', async () => {
